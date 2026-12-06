@@ -33,8 +33,13 @@ let HOME_SETTINGS={...HOME_DEFAULTS},HOME_COURSES=[];
 const main=document.getElementById('main');
 let academyNavigationStack=[];
 let academyRestoringNavigation=false;
+let academyHistoryReady=false;
+let academyHistorySequence=0;
 function rememberAcademyView(){if(academyRestoringNavigation||!main?.innerHTML)return;academyNavigationStack.push({html:main.innerHTML,home:document.body.classList.contains('home-screen')});if(academyNavigationStack.length>30)academyNavigationStack.shift()}
-function goBackAcademy(){const previous=academyNavigationStack.pop();if(!previous){renderHome();return}academyRestoringNavigation=true;if(previous.home){renderHome();academyRestoringNavigation=false;return}document.body.classList.remove('home-screen');main.innerHTML=previous.html;if(main.querySelector('#loginForm'))renderAccounts();academyRestoringNavigation=false;bindAcademyImageFallbacks(main);syncAdminNavigation();window.scrollTo({top:0,behavior:'smooth'})}
+function pushAcademyHistory(){if(academyRestoringNavigation)return;try{history.pushState({...((history.state&&typeof history.state==='object')?history.state:{}),academyNavigation:true,academyNavigationId:++academyHistorySequence},'',location.href);academyHistoryReady=true}catch(error){console.info('Browser back navigation history is unavailable:',error)}}
+function restoreAcademyView(){const previous=academyNavigationStack.pop();if(!previous){renderHome();return}academyRestoringNavigation=true;if(previous.home){renderHome();academyRestoringNavigation=false;return}document.body.classList.remove('home-screen');main.innerHTML=previous.html;if(main.querySelector('#loginForm'))renderAccounts();academyRestoringNavigation=false;bindAcademyImageFallbacks(main);syncAdminNavigation();window.scrollTo({top:0,behavior:'smooth'})}
+function goBackAcademy(){if(academyNavigationStack.length&&history.state?.academyNavigation){history.back();return}restoreAcademyView()}
+window.addEventListener('popstate',()=>{if(academyNavigationStack.length)restoreAcademyView()});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const first=(o,keys,f='')=>{for(const k of keys)if(o?.[k]!==undefined&&o[k]!==null&&o[k]!=='')return o[k];return f};
 const authHeaders=()=>({apikey:SUPABASE_ANON_JWT,Authorization:`Bearer ${session?.access_token||SUPABASE_ANON_JWT}`,'Content-Type':'application/json'});
@@ -373,7 +378,7 @@ async function loadContent(){
 async function refreshAcademyContent(){const button=document.getElementById('refreshAcademyContent');if(!navigator.onLine){if(button)button.textContent='لا يوجد اتصال';return}if(button){button.disabled=true;button.textContent='جارٍ التحديث…'}const state=document.getElementById('connectionState');if(state)state.textContent='● جارٍ جلب أحدث المحتوى';try{await loadContent();if(dataSource!=='supabase')throw Error('لم يتم جلب النسخة السحابية؛ احتفظنا بالمحتوى المحفوظ محلياً. راجع تنبيه التحميل أعلى الصفحة.');await loadHomepageSettings();applyWelcomePortalSettings();const count=DB?.lessons?.length||0;if(state)state.textContent='● تم تحديث المحتوى السحابي';const box=document.getElementById('offlineSyncBadge');if(box){const status=document.createElement('small');status.textContent='تم تحديث '+count+' محاضرة من الخادم الآن.';box.appendChild(status)}}catch(e){if(state)state.textContent='● تعذر التحديث — النسخة المحفوظة';alert(e.message||'تعذر تحديث المحتوى.')}finally{refreshOfflineSyncBadge();const b=document.getElementById('refreshAcademyContent');if(b){b.disabled=!navigator.onLine;b.textContent='تحديث المحتوى'}}}
 function departmentName(code){return DB.departments.find(d=>d.code===code)?.name_en||code||'General'}
 function homeButton(){return `<button class="home-return" onclick="renderHome()" aria-label="العودة للواجهة الرئيسية">⌂ <span>العودة للواجهة الرئيسية</span></button>`}
-function pageShell(title,desc,body){rememberAcademyView();main.innerHTML=`<div class="academy-page-nav"><button type="button" class="home-return" onclick="goBackAcademy()" aria-label="الرجوع إلى الصفحة السابقة">← <span>رجوع</span></button>${homeButton()}</div><div class="section-heading"><div><span class="eyebrow">ALHAKIM OPTICS ACADEMY</span><h2>${esc(title)}</h2><p>${esc(desc||'')}</p></div></div>${body}`;window.scrollTo({top:0,behavior:'smooth'})}
+function pageShell(title,desc,body){rememberAcademyView();pushAcademyHistory();main.innerHTML=`<div class="academy-page-nav"><button type="button" class="home-return" onclick="goBackAcademy()" aria-label="الرجوع إلى الصفحة السابقة">← <span>رجوع</span></button>${homeButton()}</div><div class="section-heading"><div><span class="eyebrow">ALHAKIM OPTICS ACADEMY</span><h2>${esc(title)}</h2><p>${esc(desc||'')}</p></div></div>${body}`;window.scrollTo({top:0,behavior:'smooth'})}
 function applyWelcomePortalSettings(){
  const s={...HOME_DEFAULTS,...HOME_SETTINGS};
  const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=String(value??'')};
@@ -410,6 +415,7 @@ function homeImage(url,alt,cls=''){const src=localizeOfflineMediaUrl(url);return
 function founderImage(url,name){const src=url||'./assets/founder-photo.jpg';return '<img class="founder-photo" src="'+esc(src)+'" data-founder-photo alt="'+esc(name||'المؤسس')+'" loading="eager" onerror="this.onerror=null;this.src=\'./assets/founder-photo.jpg\'">'}
 function renderHome(){
  rememberAcademyView();
+ if(academyHistoryReady&&!academyRestoringNavigation)pushAcademyHistory();else if(!academyRestoringNavigation)academyHistoryReady=true;
  document.body.classList.add('home-screen');
  document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page==='home'));
  const s={...HOME_DEFAULTS,...HOME_SETTINGS};
