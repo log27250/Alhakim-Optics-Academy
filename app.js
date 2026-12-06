@@ -31,6 +31,10 @@ const HOME_DEFAULTS={
 };
 let HOME_SETTINGS={...HOME_DEFAULTS},HOME_COURSES=[];
 const main=document.getElementById('main');
+let academyNavigationStack=[];
+let academyRestoringNavigation=false;
+function rememberAcademyView(){if(academyRestoringNavigation||!main?.innerHTML)return;academyNavigationStack.push({html:main.innerHTML,home:document.body.classList.contains('home-screen')});if(academyNavigationStack.length>30)academyNavigationStack.shift()}
+function goBackAcademy(){const previous=academyNavigationStack.pop();if(!previous){renderHome();return}academyRestoringNavigation=true;document.body.classList.toggle('home-screen',!!previous.home);main.innerHTML=previous.html;academyRestoringNavigation=false;bindAcademyImageFallbacks(main);syncAdminNavigation();window.scrollTo({top:0,behavior:'smooth'})}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const first=(o,keys,f='')=>{for(const k of keys)if(o?.[k]!==undefined&&o[k]!==null&&o[k]!=='')return o[k];return f};
 const authHeaders=()=>({apikey:SUPABASE_ANON_JWT,Authorization:`Bearer ${session?.access_token||SUPABASE_ANON_JWT}`,'Content-Type':'application/json'});
@@ -356,7 +360,7 @@ async function loadContent(){
 async function refreshAcademyContent(){const button=document.getElementById('refreshAcademyContent');if(!navigator.onLine){if(button)button.textContent='لا يوجد اتصال';return}if(button){button.disabled=true;button.textContent='جارٍ التحديث…'}const state=document.getElementById('connectionState');if(state)state.textContent='● جارٍ جلب أحدث المحتوى';try{await loadContent();if(dataSource!=='supabase')throw Error('لم يتم جلب النسخة السحابية؛ احتفظنا بالمحتوى المحفوظ محلياً. راجع تنبيه التحميل أعلى الصفحة.');await loadHomepageSettings();applyWelcomePortalSettings();const count=DB?.lessons?.length||0;if(state)state.textContent='● تم تحديث المحتوى السحابي';const box=document.getElementById('offlineSyncBadge');if(box){const status=document.createElement('small');status.textContent='تم تحديث '+count+' محاضرة من الخادم الآن.';box.appendChild(status)}}catch(e){if(state)state.textContent='● تعذر التحديث — النسخة المحفوظة';alert(e.message||'تعذر تحديث المحتوى.')}finally{refreshOfflineSyncBadge();const b=document.getElementById('refreshAcademyContent');if(b){b.disabled=!navigator.onLine;b.textContent='تحديث المحتوى'}}}
 function departmentName(code){return DB.departments.find(d=>d.code===code)?.name_en||code||'General'}
 function homeButton(){return `<button class="home-return" onclick="renderHome()" aria-label="العودة للواجهة الرئيسية">⌂ <span>العودة للواجهة الرئيسية</span></button>`}
-function pageShell(title,desc,body){main.innerHTML=`${homeButton()}<div class="section-heading"><div><span class="eyebrow">ALHAKIM OPTICS ACADEMY</span><h2>${esc(title)}</h2><p>${esc(desc||'')}</p></div></div>${body}`;window.scrollTo({top:0,behavior:'smooth'})}
+function pageShell(title,desc,body){rememberAcademyView();main.innerHTML=`<div class="academy-page-nav"><button type="button" class="home-return" onclick="goBackAcademy()" aria-label="الرجوع إلى الصفحة السابقة">← <span>رجوع</span></button>${homeButton()}</div><div class="section-heading"><div><span class="eyebrow">ALHAKIM OPTICS ACADEMY</span><h2>${esc(title)}</h2><p>${esc(desc||'')}</p></div></div>${body}`;window.scrollTo({top:0,behavior:'smooth'})}
 function applyWelcomePortalSettings(){
  const s={...HOME_DEFAULTS,...HOME_SETTINGS};
  const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=String(value??'')};
@@ -392,6 +396,7 @@ async function loadHomepageSettings(){
 function homeImage(url,alt,cls=''){const src=localizeOfflineMediaUrl(url);return src?'<img class="'+cls+'" src="'+esc(src)+'" alt="'+esc(alt)+'" loading="eager" onerror="this.style.display=\'none\'">':''}
 function founderImage(url,name){const src=url||'./assets/founder-photo.jpg';return '<img class="founder-photo" src="'+esc(src)+'" data-founder-photo alt="'+esc(name||'المؤسس')+'" loading="eager" onerror="this.onerror=null;this.src=\'./assets/founder-photo.jpg\'">'}
 function renderHome(){
+ rememberAcademyView();
  document.body.classList.add('home-screen');
  document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page==='home'));
  const s={...HOME_DEFAULTS,...HOME_SETTINGS};
@@ -1610,6 +1615,24 @@ async function signIn(email,password){
  }
  return data;
 }
+async function requestAcademyPasswordReset(email){
+ const normalized=String(email||'').trim().toLowerCase();
+ if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalized))throw Error('أدخل بريداً إلكترونياً صحيحاً.');
+ const redirectTo=location.origin+location.pathname+'?academy-password-recovery=1';
+ const response=await fetch(`${SUPABASE_URL}/auth/v1/recover?redirect_to=${encodeURIComponent(redirectTo)}`,{method:'POST',headers:{apikey:SUPABASE_ANON_JWT,'Content-Type':'application/json'},body:JSON.stringify({email:normalized})});
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok)throw Error(result.msg||result.message||result.error_description||'تعذر إرسال رابط الاستعادة.');
+ return true;
+}
+async function handleAcademyPasswordRecovery(){
+ const params=new URLSearchParams(location.search),hash=new URLSearchParams(location.hash.replace(/^#/ ,''));
+ if(params.get('academy-password-recovery')!=='1'||hash.get('type')!=='recovery'||!hash.get('access_token'))return false;
+ const recoveryToken=hash.get('access_token');
+ pageShell('استعادة كلمة المرور','أنشئ كلمة مرور جديدة لحسابك في أكاديمية الحكيم.',`<div class="auth-card"><form id="academyRecoveryForm"><label>كلمة المرور الجديدة<input id="academyNewPassword" type="password" minlength="8" autocomplete="new-password" required></label><label>تأكيد كلمة المرور<input id="academyConfirmPassword" type="password" minlength="8" autocomplete="new-password" required></label><button class="primary" type="submit">حفظ كلمة المرور الجديدة</button><p id="academyRecoveryMessage" class="form-message" aria-live="polite"></p></form></div>`);
+ const form=document.getElementById('academyRecoveryForm');
+ form.onsubmit=async event=>{event.preventDefault();const password=document.getElementById('academyNewPassword').value,confirm=document.getElementById('academyConfirmPassword').value,message=document.getElementById('academyRecoveryMessage');if(password.length<8){message.textContent='كلمة المرور يجب ألا تقل عن 8 أحرف.';return}if(password!==confirm){message.textContent='كلمتا المرور غير متطابقتين.';return}message.textContent='جارٍ تحديث كلمة المرور…';try{const response=await fetch(`${SUPABASE_URL}/auth/v1/user`,{method:'PUT',headers:{apikey:SUPABASE_ANON_JWT,Authorization:'Bearer '+recoveryToken,'Content-Type':'application/json'},body:JSON.stringify({password})});const result=await response.json().catch(()=>({}));if(!response.ok)throw Error(result.msg||result.message||'تعذر تحديث كلمة المرور.');history.replaceState({},document.title,location.pathname);message.textContent='تم تحديث كلمة المرور. يمكنك الآن تسجيل الدخول بكلمة المرور الجديدة.';setTimeout(()=>showPage('accounts'),900)}catch(error){message.textContent=error.message||'تعذر تحديث كلمة المرور.'}};
+ return true;
+}
 async function signUpStudent(name,email,password){
  const normalized=String(email||'').trim().toLowerCase();
  if(normalized===ACADEMY_ADMIN_EMAIL)throw Error('هذا البريد مخصص لإدارة الأكاديمية ولا يمكن تسجيله من نموذج إنشاء حساب طالب.');
@@ -1633,13 +1656,15 @@ function signOut(){session=null;profile=null;syncAdminNavigation();localStorage.
 function renderAccounts(){
  const user=session?.user;
  const formMarkup=`<div class="auth-card"><div class="auth-tabs"><button type="button" class="primary" id="showLoginTab">تسجيل الدخول</button><button type="button" class="secondary" id="showSignupTab">إنشاء حساب طالب</button></div>
- <form id="loginForm"><h3>تسجيل الدخول</h3><label>البريد الإلكتروني<input type="email" id="loginEmail" required autocomplete="username"></label><label>كلمة المرور<input type="password" id="loginPassword" required autocomplete="current-password"></label><button class="primary" type="submit">دخول</button><p id="authMessage" class="form-message" aria-live="polite"></p></form>
+ <form id="loginForm"><h3>تسجيل الدخول</h3><label>البريد الإلكتروني<input type="email" id="loginEmail" required autocomplete="username"></label><label>كلمة المرور<input type="password" id="loginPassword" required autocomplete="current-password"></label><button class="primary" type="submit">دخول</button><button class="text-btn" type="button" id="forgotPasswordButton">نسيت كلمة المرور؟</button><p id="authMessage" class="form-message" aria-live="polite"></p><p id="resetMessage" class="form-message" aria-live="polite"></p></form>
  <form id="signupForm" hidden><h3>إنشاء حساب طالب جديد</h3><label>الاسم الكامل<input type="text" id="signupName" required minlength="3" autocomplete="name"></label><label>البريد الإلكتروني<input type="email" id="signupEmail" required autocomplete="email"></label><label>كلمة المرور (8 أحرف على الأقل)<input type="password" id="signupPassword" required minlength="8" autocomplete="new-password"></label><button class="primary" type="submit">إنشاء الحساب</button><p id="signupMessage" class="form-message" aria-live="polite"></p></form>
  <div class="notice">حساب الإدارة محصور في البريد المعتمد للأكاديمية. إنشاء الحسابات العامة يمنح صلاحية طالب فقط.</div></div>`;
  pageShell('الحسابات','سجّل الدخول أو أنشئ حساب طالب جديداً من داخل الأكاديمية.',user?`<div class="content-card"><h3>الحساب الحالي</h3><p>${esc(user.email)}</p><p>الدور: ${isAdmin()?'مدير الأكاديمية':'طالب'}</p>${!isAdmin()?'<button class="primary" style="width:100%;margin:10px 0" onclick="renderMyStudentPerformance()">📊 فتح لوحة الطالب — Student Dashboard</button>':''}<label>الاسم الكامل كما سيظهر في الشهادة<input id="studentFullName" value="${esc(user.user_metadata?.full_name||user.user_metadata?.name||'')}" placeholder="اكتب الاسم الكامل"></label><button class="primary" onclick="saveStudentName()">حفظ الاسم</button>${!isAdmin()?'<button class="primary" onclick="renderMyStudentPerformance()">📊 لوحة الطالب — Student Dashboard</button>':''}<button class="secondary" onclick="signOut()">تسجيل الخروج</button><p id="profileMsg" class="form-message"></p></div>`:formMarkup);
  const lf=document.getElementById('loginForm'),sf=document.getElementById('signupForm');
  const loginTab=document.getElementById('showLoginTab'),signupTab=document.getElementById('showSignupTab');
  if(loginTab&&signupTab){loginTab.onclick=()=>{lf.hidden=false;sf.hidden=true};signupTab.onclick=()=>{lf.hidden=true;sf.hidden=false}}
+ const forgotButton=document.getElementById('forgotPasswordButton');
+ if(forgotButton)forgotButton.onclick=async()=>{const email=document.getElementById('loginEmail')?.value||'';const message=document.getElementById('resetMessage');if(!email.trim()){message.textContent='اكتب بريدك الإلكتروني أولاً ثم اضغط نسيت كلمة المرور.';return}forgotButton.disabled=true;message.textContent='جارٍ إرسال رابط الاستعادة…';try{await requestAcademyPasswordReset(email);message.textContent='إذا كان البريد مسجلاً، فسيصلك رابط استعادة كلمة المرور. افحص الوارد والرسائل غير المرغوب فيها.'}catch(error){message.textContent=error.message||'تعذر إرسال رابط الاستعادة.'}finally{forgotButton.disabled=false}};
  if(lf)lf.onsubmit=async e=>{e.preventDefault();const m=document.getElementById('authMessage');m.textContent='جارٍ التحقق من الحساب…';try{await signIn(document.getElementById('loginEmail').value,document.getElementById('loginPassword').value);if(isAdmin()){const gate=document.getElementById('welcomeOverlay');if(gate)gate.classList.add('hidden');document.body.classList.remove('portal-gate-open');renderAdmin()}else{renderAccounts()}syncAdminNavigation()}catch(err){m.textContent=err.message}};
  if(sf)sf.onsubmit=async e=>{e.preventDefault();const m=document.getElementById('signupMessage');m.textContent='جارٍ إنشاء الحساب…';try{m.textContent=await signUpStudent(document.getElementById('signupName').value,document.getElementById('signupEmail').value,document.getElementById('signupPassword').value);if(session){renderAccounts();syncAdminNavigation()}}catch(err){m.textContent=err.message}};
 }
