@@ -4,7 +4,7 @@ const SUPABASE_PUBLISHABLE_KEY='sb_publishable_k0VCQgULXGy_qnjvfyQKkjg_M9x43HVc'
 const SUPABASE_ANON_JWT='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwbWx1ZW1yaGthZGNmZmNzdXp0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM5MTMzNDIsImV4cCI6MjEwOTQ4OTM0Mn0.TjDwjDgRVqTyXyFM_TSAsJMyEMcra7N7F71cVi4z4MU';
 let DB=null,dataSource='local',session=null,profile=null,deferredInstallPrompt=null,authRefreshPromise=null;
 const HOME_DEFAULTS={
- logo_url:'./assets/alhakim-logo.png',
+ logo_url:'./alhakim-logo.png',
  founder_photo_url:'',
  founder_name:'د.لقمان بابكر',
  founder_title:'بكالوريوس الشرف علوم البصريات — جامعة غرب كردفان',
@@ -12,7 +12,7 @@ const HOME_DEFAULTS={
  welcome_title:'مرحباً بك في مستقبل البصريات!',
  welcome_subtitle:'ابدأ رحلتك التعليمية الآن.',
  hero_image_url:'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1400&q=85',
- academy_card_image_url:'./assets/alhakim-logo.png',
+ academy_card_image_url:'./alhakim-logo.png',
  background_color:'#f3f6f7',primary_color:'#123c61',accent_color:'#d6b66c',
  show_founder:true,show_articles:true,show_courses:true,show_academy_card:true,
  articles:[
@@ -394,7 +394,7 @@ function applyWelcomePortalSettings(){
 }
 async function saveOfflineHomepageSettings(settings){
  const safe={...HOME_DEFAULTS,...(settings||{})};
- const value={founder_name:safe.founder_name,founder_title:safe.founder_title,founder_photo_url:safe.founder_photo_url||'./assets/founder-photo.jpg',logo_url:safe.logo_url||'./assets/alhakim-logo.png',show_founder:safe.show_founder!==false,settings:safe,updated_at:new Date().toISOString()};
+ const value={founder_name:safe.founder_name,founder_title:safe.founder_title,founder_photo_url:safe.founder_photo_url||'./assets/founder-photo.jpg',logo_url:safe.logo_url||'./alhakim-logo.png',show_founder:safe.show_founder!==false,settings:safe,updated_at:new Date().toISOString()};
  const db=await openOfflineDB();
  try{await new Promise((resolve,reject)=>{const tx=db.transaction('academy_meta','readwrite');tx.objectStore('academy_meta').put({key:'homepage_settings',value, synced_at:value.updated_at});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}finally{db.close()}
 }
@@ -404,11 +404,11 @@ async function readOfflineHomepageSettings(){
 }
 async function loadHomepageSettings(){
  // Hydrate the last saved identity before trying the network, so the portal never starts with an empty founder profile offline.
- try{const saved=await readOfflineHomepageSettings();if(saved)HOME_SETTINGS={...HOME_DEFAULTS,...saved}}catch(e){console.info('Offline homepage identity unavailable:',e.message)}
+ try{const saved=await readOfflineHomepageSettings();if(saved){HOME_SETTINGS={...HOME_DEFAULTS,...saved};if(HOME_SETTINGS.logo_url==='./assets/alhakim-logo.png')HOME_SETTINGS.logo_url='./alhakim-logo.png';if(HOME_SETTINGS.academy_card_image_url==='./assets/alhakim-logo.png')HOME_SETTINGS.academy_card_image_url='./alhakim-logo.png';await saveOfflineHomepageSettings(HOME_SETTINGS)}}catch(e){console.info('Offline homepage identity unavailable:',e.message)}
  if(navigator.onLine){
   try{
    const rows=await rest('academy_homepage_settings','select=settings&id=eq.1');
-   if(rows?.[0]?.settings){HOME_SETTINGS={...HOME_DEFAULTS,...rows[0].settings};await saveOfflineHomepageSettings(HOME_SETTINGS)}
+   if(rows?.[0]?.settings){HOME_SETTINGS={...HOME_DEFAULTS,...rows[0].settings};if(HOME_SETTINGS.logo_url==='./assets/alhakim-logo.png')HOME_SETTINGS.logo_url='./alhakim-logo.png';if(HOME_SETTINGS.academy_card_image_url==='./assets/alhakim-logo.png')HOME_SETTINGS.academy_card_image_url='./alhakim-logo.png';await saveOfflineHomepageSettings(HOME_SETTINGS)}
   }catch(e){console.info('Homepage settings unavailable; using last offline copy:',e.message)}
   try{HOME_COURSES=await rest('courses','select=id,title_en,title_ar,description_en,price,currency,is_published&is_published=eq.true&order=created_at.desc')}catch(e){HOME_COURSES=[]}
  }else HOME_COURSES=[];
