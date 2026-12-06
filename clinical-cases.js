@@ -45,7 +45,7 @@ const questions=[
 const imageQuestionArabic={"Optic disc: normal appearance":"أي صفة تتوافق بدرجة أكبر مع مظهر طبيعي لرأس العصب البصري؟","Corneal infiltrate with epithelial defect":"مستخدم عدسات لاصقة لديه ألم ورهاب ضوء ونقص في الرؤية مع هذا المظهر القرني. ما التفسير الأكثر أماناً؟","Retinal detachment warning pattern":"مريض يذكر ومضات مفاجئة وعوائم كثيرة وظهور ستارة طرفية جديدة. ما الإجراء المناسب؟","Keratoconus: corneal topography":"أي نمط في خريطة طبوغرافية القرنية يثير الشك في القرنية المخروطية؟","Macular OCT: intraretinal fluid":"إلى ماذا تشير المساحات الداكنة داخل الشبكية في هذا الرسم المبسط لتصوير OCT؟","Slit-lamp illumination: anterior chamber cells":"وجود خلايا في الحجرة الأمامية أثناء فحص المصباح الشقي يشير بصورة مباشرة إلى ماذا؟"};
 questions.forEach(q=>q.qAr=imageQuestionArabic[q.title]||'اقرأ السؤال والصورة بعناية، ثم اختر الإجابة التي تدعمها العلامات المرئية والسياق السريري.');
 const letters=['A','B','C','D'];
-const body=questions.map((q,i)=>'<article class="content-card" style="margin:18px 0;padding:18px"><span class="tag">'+q.topic+' · Image '+(i+1)+'</span><h2>'+q.title+'</h2><div style="max-width:650px;margin:14px auto;background:#f6f8fb;border-radius:14px;padding:8px">'+q.svg+'</div><p dir="ltr" style="text-align:left"><b>Question:</b> '+q.q+'</p><p dir="rtl" style="text-align:right">'+q.qAr+'</p><div>'+q.opts.map((o,j)=>'<label style="display:block;padding:9px;margin:6px 0;border:1px solid var(--border,#d8e0e8);border-radius:9px;cursor:pointer"><input type="radio" name="imgq'+i+'" value="'+j+'"> '+letters[j]+'. '+o+'</label>').join('')+'</div><button class="primary" type="button" onclick="checkImageQuestion('+i+')">Check answer</button><div id="image-feedback-'+i+'" hidden aria-live="polite" style="margin-top:12px;padding:12px;border-radius:10px;background:#eef5f8"></div><div id="image-explanation-'+i+'" hidden style="margin-top:12px"><h4>Scientific explanation</h4><p dir="ltr" style="text-align:left">'+q.why+'</p><h4>الشرح بالعربية</h4><p dir="rtl" style="text-align:right">'+q.ar+'</p></div></article>').join('');
+const body=questions.map((q,i)=>'<article class="content-card" style="margin:18px 0;padding:18px"><span class="tag" dir="ltr">'+q.topic+' · Image '+(i+1)+'</span><h2 dir="ltr" style="text-align:left">'+q.title+'</h2><p dir="rtl" style="text-align:right">'+(imageQuestionArabic[q.title]||'صورة تعليمية سريرية: راجع العلامات المرئية قبل الإجابة.')+'</p><div style="max-width:650px;margin:14px auto;background:#f6f8fb;border-radius:14px;padding:8px">'+q.svg+'</div><p dir="ltr" style="text-align:left"><b>Question:</b> '+q.q+'</p><p dir="rtl" style="text-align:right">'+q.qAr+'</p><div>'+q.opts.map((o,j)=>'<label style="display:block;padding:9px;margin:6px 0;border:1px solid var(--border,#d8e0e8);border-radius:9px;cursor:pointer"><input type="radio" name="imgq'+i+'" value="'+j+'"> '+letters[j]+'. '+o+'</label>').join('')+'</div><button class="primary" type="button" onclick="checkImageQuestion('+i+')">Check answer</button><div id="image-feedback-'+i+'" hidden aria-live="polite" style="margin-top:12px;padding:12px;border-radius:10px;background:#eef5f8"></div><div id="image-explanation-'+i+'" hidden style="margin-top:12px"><h4>Scientific explanation</h4><p dir="ltr" style="text-align:left">'+q.why+'</p><h4>الشرح بالعربية</h4><p dir="rtl" style="text-align:right">'+q.ar+'</p></div></article>').join('');
 window.hakimImageQuestions=questions;
 clinicalPageShell('Image-Based Questions','Interpret educational eye images, recognize clinical patterns, and practise evidence-based decisions.','<div class="notice"><b>Image integrity:</b> All six figures in this learning set are original educational schematics, not real patient photographs, diagnostic scans, or clinical records. Real clinical images will be added only with verified source, appropriate permission/licensing, and accurate clinical labels.</div><div class="content-card"><h2>Learning objectives</h2><ul><li>Recognize common optic nerve, corneal, retinal, OCT, and slit-lamp patterns.</li><li>Distinguish a suggestive image from a definitive diagnosis.</li><li>Identify urgent red flags and safe referral actions.</li><li>Correlate images with history and complete examination findings.</li></ul><p><b>Questions:</b> '+questions.length+' · Choose one answer, then check the explanation.</p></div>'+body);
 }
@@ -81,7 +81,62 @@ document.querySelectorAll('.osce-step[data-station="'+i+'"]').forEach(x=>x.check
 const box=document.getElementById('osce-score-'+i);if(box)box.innerHTML='';
 }
 
-function clinicalPageShell(title,desc,body){pageShell(title,desc,body);main.insertAdjacentHTML('afterbegin','<button type="button" class="secondary" onclick="renderClinicalHub()" style="margin:0 0 12px">← العودة إلى المهارات السريرية</button>');}
+function applyClinicalBilingualLayout(title){
+const root=document.getElementById('main')||document;
+const pageArabic={
+'Clinical Cases':'حالات سريرية تطبيقية لتنمية التفكير السريري والتخطيط للفحوص واتخاذ القرار الآمن.',
+'Image-Based Clinical Questions':'تدريب سريري على تفسير صور العين وربط العلامات المرئية بالسياق التشخيصي.',
+'OSCE Practical Training':'محطات عملية منظمة لتقييم مهارات الفحص والتواصل والسلامة السريرية.',
+'Ocular Anatomy and Disease Atlas':'مرجع تشريحي ومرضي لتراكيب العين والأمراض والعلامات السريرية والإحالة.',
+'Virtual Refraction Room':'تدريب تفاعلي على الريتينوسكوبي وتعويض مسافة العمل والانكسار الذاتي.',
+'Binocular Vision Simulator':'محاكاة تعليمية لاصطفاف العينين والفوريا والتقارب والتباعد والمطابقة والرؤية المجسمة.'
+};
+root.querySelectorAll('p:not([dir])').forEach(p=>{p.setAttribute('dir','ltr');p.style.textAlign='left';});
+root.querySelectorAll('.section-heading h2,.content-card h2,.content-card h3,.content-card h4').forEach(h=>{if(!/[\u0600-\u06FF]/.test(h.textContent)){h.setAttribute('dir','ltr');h.style.textAlign='left';}});
+root.querySelectorAll('.content-card label').forEach(label=>{
+label.setAttribute('dir','ltr');label.style.textAlign='left';
+const field=label.querySelector('input,select,textarea');
+if(!field||label.dataset.bilingualLabel==='1')return;
+const node=[...label.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());
+if(!node)return;
+const english=node.textContent.trim();
+let arabic={
+'Gross sphere (D)':'القوة الكروية الإجمالية',
+'Gross cylinder (D)':'القوة الأسطوانية الإجمالية',
+'Axis (°)':'المحور بالدرجات',
+'Working distance':'مسافة العمل',
+'Simulated eye refraction (D)':'الانكسار الافتراضي للعين',
+'Trial lens power (D)':'قوة العدسة التجريبية',
+'Reflex observation':'ملاحظة المنعكس',
+'Subjective sphere (D)':'القوة الكروية في الانكسار الذاتي',
+'Subjective cylinder (D)':'القوة الأسطوانية في الانكسار الذاتي',
+'Subjective axis (°)':'محور الأسطوانة في الانكسار الذاتي',
+'Best corrected VA':'أفضل حدة إبصار مصححة',
+'Observed response':'الاستجابة المشاهدة',
+'Phoria magnitude (Δ)':'مقدار الفوريا بالديوبتر المنشوري',
+'Compensating reserve (Δ)':'الاحتياطي الاندماجي التعويضي',
+'Phoria type':'نوع الفوريا',
+'BO break (Δ)':'نقطة الانفصال مع Base-out',
+'BI break (Δ)':'نقطة الانفصال مع Base-in',
+'Test distance':'مسافة الفحص',
+'Convergence demand':'طلب التقارب',
+'Prism demand (Δ)':'قوة المنشور المطلوبة',
+'Cover action':'إجراء التغطية'
+}[english];
+const trial=english.match(/^Trial (\d+) (break|recovery) \(cm\)$/);
+if(trial)arabic='المحاولة '+trial[1]+' — '+(trial[2]==='break'?'مسافة الانفصال':'مسافة الاستعادة')+' بالسنتيمتر';
+if(arabic){
+const en=document.createElement('span');en.className='clinical-label-en';en.dir='ltr';en.textContent=english;
+const ar=document.createElement('small');ar.className='clinical-label-ar';ar.dir='rtl';ar.textContent=arabic;
+label.insertBefore(en,node);label.insertBefore(ar,field);node.remove();label.dataset.bilingualLabel='1';
+}
+});
+const desc=root.querySelector('.section-heading p');
+if(desc){desc.setAttribute('dir','ltr');desc.style.textAlign='left';const ar=pageArabic[title];if(ar&&!desc.nextElementSibling?.classList.contains('clinical-page-ar')){const p=document.createElement('p');p.className='clinical-page-ar';p.dir='rtl';p.style.textAlign='right';p.textContent=ar;desc.insertAdjacentElement('afterend',p);}}
+root.querySelectorAll('.content-card input,.content-card select,.content-card textarea').forEach(el=>el.setAttribute('dir','ltr'));
+root.querySelectorAll('.content-card button').forEach(el=>{if(!/[\u0600-\u06FF]/.test(el.textContent)){el.setAttribute('dir','ltr');el.style.textAlign='left';}});
+}
+function clinicalPageShell(title,desc,body){pageShell(title,desc,body);main.insertAdjacentHTML('afterbegin','<button type="button" class="secondary" onclick="renderClinicalHub()" style="margin:0 0 12px" dir="rtl">← العودة إلى المهارات السريرية</button>');applyClinicalBilingualLayout(title);}
 function renderClinicalHub(){
 const items=[
 
@@ -92,7 +147,7 @@ const items=[
 {icon:'🔬',title:'Virtual Refraction Room',ar:'غرفة الانكسار الافتراضية',desc:'Practise retinoscopy, working-distance compensation, and subjective refraction using fictional cases and editable values.',descAr:'تدرّب على الريتينوسكوبي وتعويض مسافة العمل والانكسار الذاتي باستخدام حالات افتراضية وقيم قابلة للتعديل.',status:'متاح الآن',active:true,action:"renderVirtualRefractionRoom()"},
 {icon:'🎯',title:'Binocular Vision Simulator',ar:'محاكي الرؤية الثنائية',desc:'Explore ocular alignment, phoria, vergence, accommodation, stereopsis, and cover-test concepts through interactive practice.',descAr:'استكشف اصطفاف العينين والفوريا والتقارب والتباعد والمطابقة والرؤية المجسمة ومفاهيم اختبارات التغطية من خلال التدريب التفاعلي.',status:'متاح الآن',active:true,action:"renderBinocularVisionSimulator()"}
 ];
-pageShell('المهارات السريرية','ستة مسارات تدريبية لتطوير مهارات الفحص والتفكير السريري والتطبيق العملي.','<div class="notice"><b>المهارات السريرية:</b> تضم هذه الصفحة المسارات السبعة المعتمدة للأكاديمية. المسارات التي لم تُفعّل بعد ستظهر بوضوح على أنها قيد التجهيز، ولن تُعرض كأنها تعمل قبل اكتمال تطويرها ومراجعتها علمياً.</div><div class="clinical-hub-grid">'+items.map((x,i)=>'<article class="clinical-hub-card"><div class="hub-icon">'+x.icon+'</div><span class="tag">'+(i+1)+'</span><h3>'+x.title+'</h3><b>'+x.ar+'</b><p dir="ltr" style="text-align:left">'+x.desc+'</p><p dir="rtl" style="text-align:right">'+x.descAr+'</p><span class="tag">'+x.status+'</span>'+(x.active?'<br><button class="primary" type="button" onclick="'+x.action+'">ابدأ التدريب ←</button>':'<br><button class="secondary" type="button" disabled aria-disabled="true">قيد التجهيز</button>')+'</article>').join('')+'</div>');
+pageShell('Clinical Skills · المهارات السريرية','Six interactive practice pathways for clinical examination, reasoning, and applied optometry skills.','<div class="notice"><b>Clinical Skills:</b> This area contains six active learning tools. Each tool provides focused practice and educational explanations; clinical procedures must remain within the learner’s competence and appropriate supervision.<p dir="rtl" style="text-align:right">تضم هذه الواجهة ست أدوات تعليمية تفاعلية، تقدم كل أداة تدريباً مركزاً وشروحاً علمية. يجب ممارسة الإجراءات السريرية ضمن حدود كفاءة المتدرب وتحت الإشراف المناسب.</p></div><div class="clinical-hub-grid">'+items.map((x,i)=>'<article class="clinical-hub-card"><div class="hub-icon">'+x.icon+'</div><span class="tag">'+(i+1)+'</span><h3 dir="ltr" style="text-align:left">'+x.title+'</h3><b dir="rtl" style="display:block;text-align:right">'+x.ar+'</b><p dir="ltr" style="text-align:left">'+x.desc+'</p><p dir="rtl" style="text-align:right">'+x.descAr+'</p><span class="tag">'+x.status+'</span>'+(x.active?'<br><button class="primary" type="button" onclick="'+x.action+'"><span dir="ltr">Start training</span> · <span dir="rtl">ابدأ التدريب</span></button>':'<br><button class="secondary" type="button" disabled aria-disabled="true">In preparation · قيد التجهيز</button>')+'</article>').join('')+'</div>');
 }
 
 
