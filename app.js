@@ -285,16 +285,18 @@ function canViewLesson(l){return isAdmin()||String(l?.status||'').toLowerCase()=
 function syncAdminNavigation(){syncStudentDashboardNavigation();const canEnter=isAdmin();document.querySelectorAll('[data-page="admin"]').forEach(b=>{b.hidden=!canEnter;b.setAttribute('aria-hidden',String(!canEnter))});const top=document.getElementById('adminTopButton');if(top){top.hidden=!canEnter;top.onclick=()=>{if(!isAdmin())return;showPage('admin')}}const entry=document.getElementById('homeAdminEntry');if(entry)entry.remove()}
 function syncStudentDashboardNavigation(){const b=document.getElementById('studentDashboardTopButton');if(b){const visible=!!(session?.user?.id||session?.user?.email)&&!isAdmin();b.hidden=!visible;b.style.display=visible?'inline-flex':'none';b.onclick=()=>renderMyStudentPerformance();b.setAttribute('aria-hidden',String(!visible));}}
 async function loadContent(){
+ // Keep the student's current screen visible while the cloud catalogue refreshes.
+ const preserveCurrentView=!!main?.innerHTML&&!main.querySelector('.academy-home');
  const empty={departments:[],lessons:[],reference_catalog:[],department_count:0,curriculum_topic_count:0};
  let local=empty, cloudError=null, topicError=null, lessonError=null;
  try{const cached=await readOfflineCurriculum();if(cached)local=cached;else{const legacy=localStorage.getItem('alhakim_content_cache');if(legacy)local=JSON.parse(legacy)||empty}await loadOfflineMediaMap()}catch(e){console.warn('Invalid local curriculum cache:',e)}
  // Supabase is the authoritative curriculum source. Offline startup uses only the last verified local cache.
  DB=local;dataSource='local';
  // Render the last verified Supabase snapshot immediately; cloud refresh must never block the first screen.
- try{renderHome();connection()}catch(renderError){console.error('Initial local academy render failed:',renderError)}
+ try{if(!preserveCurrentView&&(!main?.innerHTML||main.querySelector('.academy-home')))renderHome();connection()}catch(renderError){console.error('Initial local academy render failed:',renderError)}
  // Offline-first: when the device has no connection, use the verified local snapshot only.
  // Do not start REST requests, reference downloads, or background media downloads.
- if(!navigator.onLine){renderHome();connection();return;}
+ if(!navigator.onLine){if(!preserveCurrentView&&(!main?.innerHTML||main.querySelector('.academy-home')))renderHome();connection();return;}
  try{
   // Departments are the essential payload. Load them independently so a failure
   // in topics or lessons can never force the entire academy back to stale local data.
@@ -362,7 +364,7 @@ async function loadContent(){
   cloudError=e.message||String(e);
   console.error('Cloud departments load failed; using saved local curriculum:',cloudError);
  }
- renderHome();connection();
+ if(!preserveCurrentView&&(!main?.innerHTML||main.querySelector('.academy-home')))renderHome();connection();
  // Large media is intentionally not downloaded in bulk. PDFs are cached when a student opens them;
  // same-origin lesson assets are cached on first use by the service worker.
  if(cloudError||topicError||lessonError){
@@ -1207,8 +1209,6 @@ function renderLibrary(view='home'){
  else if(view==='papers'){title='الأوراق العلمية';list=papers}
  else {title='المكتبة العلمية';list=allRefs}
  list=sortRefs(list);
- const term=String(window.librarySearchTerm||'').toLowerCase().trim();
- if(term)list=list.filter(r=>[r.title,r.authors,r.journal,r.publisher,r.doi,...(r.keywords||[])].join(' ').toLowerCase().includes(term));
  const cards=list.map(r=>{
   const url=referenceUrl(r),readable=isAcademyReadableReference(r);
   const access=String(r.access_license||r.access_type||'حالة الوصول غير محددة');
@@ -1225,10 +1225,17 @@ function renderLibrary(view='home'){
   }
   return '<article class="reference-card"><span class="tag">'+esc(referenceTypeLabel(r.resource_type))+'</span><h3>'+esc(refLabel(r))+'</h3><p><b>المؤلفون:</b> '+esc(first(r,['authors'],'غير محدد'))+'</p><p><b>سنة النشر:</b> '+esc(first(r,['publication_year'],'غير محدد'))+'</p><p><b>المجلة/الناشر:</b> '+esc(first(r,['journal','publisher'],'غير محدد'))+'</p>'+(r.abstract?'<p>'+esc(r.abstract)+'</p>':'')+(r.doi?'<p><b>DOI:</b> '+esc(r.doi)+'</p>':'')+'<p class="reference-access"><b>الوصول:</b> '+esc(access)+'</p><div class="library-reference-actions">'+action+'</div></article>';
  }).join('');
- const filters='<div class="library-filters"><input id="librarySearch" type="search" placeholder="ابحث بالعنوان أو المؤلف أو DOI" value="'+esc(window.librarySearchTerm||'')+'" oninput="filterScientificLibrary()"></div>';
+ const filters='<div class="library-filters"><input id="librarySearch" type="search" aria-label="البحث باسم المرجع" placeholder="ابحث باسم المرجع..." value="'+esc(window.librarySearchTerm||'')+'" oninput="filterScientificLibrary()"></div><p id="librarySearchEmpty" class="notice" hidden>لا توجد مراجع بهذا الاسم.</p>';
  return pageShell(title,'عدد المواد: '+list.length+'.',back+filters+'<div class="reference-grid">'+(cards||'<div class="notice">لا توجد مواد في هذا القسم حالياً.</div>')+'</div>');
 }
-function filterScientificLibrary(){window.librarySearchTerm=document.getElementById('librarySearch')?.value||'';renderLibrary(window.libraryView||'home')}
+function filterScientificLibrary(){
+ const input=document.getElementById('librarySearch');
+ window.librarySearchTerm=String(input?.value||'').trim().toLocaleLowerCase();
+ const cards=[...document.querySelectorAll('.reference-grid .reference-card')];let visible=0;
+ cards.forEach(card=>{const name=card.querySelector('h3')?.textContent||'';const match=!window.librarySearchTerm||name.toLocaleLowerCase().includes(window.librarySearchTerm);card.hidden=!match;if(match)visible++});
+ const empty=document.getElementById('librarySearchEmpty');if(empty)empty.hidden=visible!==0;
+ const count=document.querySelector('.academy-page-nav+.section-heading p');if(count)count.textContent='عدد المواد: '+visible+'.';
+}
 
 /* Lecture narration controls: browser-native speech synthesis. */
 const lectureNarrators=new Map();
@@ -2259,7 +2266,7 @@ window.addEventListener('offline',()=>{connection();if(isAdmin()&&main.querySele
 syncAdminNavigation();document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.page==='admin'&&!isAdmin())return;showPage(b.dataset.page)}));document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.go)));document.getElementById('homeLink').onclick=e=>{e.preventDefault();renderHome()};document.getElementById('accountBtn').onclick=()=>showPage('accounts');const hs=document.getElementById('headerSearch'),hsb=document.getElementById('headerSearchBtn');if(hsb)hsb.onclick=()=>search(hs?.value||'','headerSearchResults');if(hs){hs.addEventListener('input',()=>search(hs.value,'headerSearchResults'));hs.addEventListener('keydown',e=>{if(e.key==='Enter')search(hs.value,'headerSearchResults')})}window.addEventListener('online',()=>{connection();syncOfflineCompletions()});window.addEventListener('offline',connection);
 const overlay=document.getElementById('welcomeOverlay');if(overlay){const close=()=>{overlay.classList.add('hidden');document.body.classList.remove('portal-gate-open')};overlay.classList.remove('hidden');document.body.classList.add('portal-gate-open');const startBtn=document.getElementById('welcomeStart'),loginBtn=document.getElementById('welcomeLogin'),skipBtn=document.getElementById('welcomeClose');if(startBtn)startBtn.onclick=close;if(skipBtn)skipBtn.onclick=close;if(loginBtn)loginBtn.onclick=()=>{close();showPage('accounts')}}
 loadContent().then(async()=>{await loadHomepageSettings();applyWelcomePortalSettings();refreshOfflineSyncBadge();await loadProfile();startFullOfflineSync().then(async()=>{const report=await readFullSyncReport();const requiredPdfs=(DB?.reference_catalog||[]).filter(r=>isAcademyReadableReference(r)&&r.file_path).length;if(session?.access_token&&Number(report?.reference_files_cached||0)<requiredPdfs)startFullOfflineSync().catch(error=>console.warn('Private PDF sync will resume:',error))}).catch(error=>console.warn('Offline sync will resume:',error));if(isAdmin()){const gate=document.getElementById('welcomeOverlay');if(gate)gate.classList.add('hidden');document.body.classList.remove('portal-gate-open');renderAdmin()}else{renderHome()}await handleAcademyPasswordRecovery();await syncOfflineCompletions();const token=new URLSearchParams(location.search).get('verify');if(token&&!isAdmin())await verifyCertificate(token);/* Image archiving is started after loadContent renders the current curriculum. */}).catch(e=>{main.innerHTML=`<div class="content-card"><h2>تعذر تحميل المحتوى</h2><p>${esc(e.message)}</p></div>`;console.error(e)});
-if('serviceWorker'in navigator)window.addEventListener('load',async()=>{try{const registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});await registration.update().catch(e=>console.info('Service worker update check deferred:',e.message));navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!sessionStorage.getItem('hakim_sw_controller_reload')){sessionStorage.setItem('hakim_sw_controller_reload','1');location.reload()}});setTimeout(()=>sessionStorage.removeItem('hakim_sw_controller_reload'),2500)}catch(e){console.error('Academy service worker registration failed:',e)}});
+if('serviceWorker'in navigator)window.addEventListener('load',async()=>{try{const registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});await registration.update().catch(e=>console.info('Service worker update check deferred:',e.message));navigator.serviceWorker.addEventListener('controllerchange',()=>{console.info('تم تحديث عامل الخدمة؛ سيُستخدم الإصدار الجديد عند إعادة فتح الأكاديمية يدوياً.')})}catch(e){console.error('Academy service worker registration failed:',e)}});
 
 
 async function startCourseCheckout(courseId){
