@@ -651,3 +651,6 @@ body.academy-language-en .portal-benefits article{text-align:left}
  body.home-screen .home-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}
  body.home-screen .home-hero-banner{height:225px}
 }
+
+/* Persistent in-app back navigation */
+.academy-page-nav{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 12px}.academy-page-nav .home-return{margin:0}.academy-page-nav .home-return:first-child{background:#123c61;color:#fff;border-color:#123c61}
