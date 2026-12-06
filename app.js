@@ -1617,7 +1617,7 @@ async function signIn(email,password){
 }
 async function requestAcademyPasswordReset(email){
  const normalized=String(email||'').trim().toLowerCase();
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalized))throw Error('أدخل بريداً إلكترونياً صحيحاً.');
+ if(!normalized||normalized.includes(' ')||normalized.indexOf('@')<1||normalized.indexOf('@')!==normalized.lastIndexOf('@')||!normalized.split('@')[1]?.includes('.'))throw Error('أدخل بريداً إلكترونياً صحيحاً.');
  const redirectTo=location.origin+location.pathname+'?academy-password-recovery=1';
  const response=await fetch(`${SUPABASE_URL}/auth/v1/recover?redirect_to=${encodeURIComponent(redirectTo)}`,{method:'POST',headers:{apikey:SUPABASE_ANON_JWT,'Content-Type':'application/json'},body:JSON.stringify({email:normalized})});
  const result=await response.json().catch(()=>({}));
