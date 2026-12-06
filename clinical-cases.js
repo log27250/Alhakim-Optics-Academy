@@ -85,9 +85,9 @@ function applyClinicalBilingualLayout(title){
 const root=document.getElementById('main')||document;
 const pageArabic={
 'Clinical Cases':'حالات سريرية تطبيقية لتنمية التفكير السريري والتخطيط للفحوص واتخاذ القرار الآمن.',
-'Image-Based Clinical Questions':'تدريب سريري على تفسير صور العين وربط العلامات المرئية بالسياق التشخيصي.',
+'Image-Based Questions':'تدريب سريري على تفسير صور العين وربط العلامات المرئية بالسياق التشخيصي.',
 'OSCE Practical Training':'محطات عملية منظمة لتقييم مهارات الفحص والتواصل والسلامة السريرية.',
-'Ocular Anatomy and Disease Atlas':'مرجع تشريحي ومرضي لتراكيب العين والأمراض والعلامات السريرية والإحالة.',
+'Ocular Anatomy and Diseases Atlas':'مرجع تشريحي ومرضي لتراكيب العين والأمراض والعلامات السريرية والإحالة.',
 'Virtual Refraction Room':'تدريب تفاعلي على الريتينوسكوبي وتعويض مسافة العمل والانكسار الذاتي.',
 'Binocular Vision Simulator':'محاكاة تعليمية لاصطفاف العينين والفوريا والتقارب والتباعد والمطابقة والرؤية المجسمة.'
 };
@@ -126,8 +126,8 @@ let arabic={
 const trial=english.match(/^Trial (\d+) (break|recovery) \(cm\)$/);
 if(trial)arabic='المحاولة '+trial[1]+' — '+(trial[2]==='break'?'مسافة الانفصال':'مسافة الاستعادة')+' بالسنتيمتر';
 if(arabic){
-const en=document.createElement('span');en.className='clinical-label-en';en.dir='ltr';en.textContent=english;
-const ar=document.createElement('small');ar.className='clinical-label-ar';ar.dir='rtl';ar.textContent=arabic;
+const en=document.createElement('span');en.className='clinical-label-en';en.dir='ltr';en.style.display='block';en.style.textAlign='left';en.textContent=english;
+const ar=document.createElement('small');ar.className='clinical-label-ar';ar.dir='rtl';ar.style.display='block';ar.style.textAlign='right';ar.style.color='var(--muted,#526273)';ar.style.fontSize='0.9em';ar.textContent=arabic;
 label.insertBefore(en,node);label.insertBefore(ar,field);node.remove();label.dataset.bilingualLabel='1';
 }
 });
