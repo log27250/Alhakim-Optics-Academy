@@ -1,9 +1,9 @@
 /* HAKIM OPTICS ACADEMY — lightweight offline-first application shell */
-const CACHE_NAME='alhakim-academy-v36-offline-owner-session-2026-12-06';
+const CACHE_NAME='alhakim-academy-v37-clinical-skills-2026-12-06';
 const MEDIA_CACHE='alhakim-academy-media-v1';
 const COMPLETE_KEY='./__offline_install_complete__';
 const CORE=[
- './','./index.html','./styles.css','./app.js','./clinical-cases.js',
+ './','./index.html','./styles.css','./app.js','./clinical-skills.js','./clinical-cases.js',
  './offline-assets.json','./manifest.webmanifest','./offline.html',
  './icon-192.png','./icon-512.png','./assets/alhakim-logo.png','./assets/founder-photo.jpg'
 ];
