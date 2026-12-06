@@ -691,3 +691,13 @@ body.academy-language-en .portal-benefits article{text-align:left}
  .home-hero-approved .home-hero-overlay p{font-size:16px}
 }
 @media(max-width:390px){.home-shortcuts-approved button{min-height:148px}.home-shortcuts-approved b{font-size:16px}}
+
+/* FINAL OVERRIDE: enforce the approved two-column card grid on mobile. */
+@media(max-width:720px){
+ body.home-screen .academy-home-approved .home-shortcuts-approved{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important;max-width:none!important;width:100%!important;margin:0 0 24px!important}
+ body.home-screen .academy-home-approved .home-shortcuts-approved button{min-height:160px!important;width:100%!important;padding:16px 8px!important;border:1px solid #e0e7eb!important;border-radius:10px!important;background:#fff!important}
+ body.home-screen .academy-home-approved .home-shortcuts-approved .shortcut-icon{width:84px!important;height:84px!important;border-radius:50%!important;background:#edf6f4!important;font-size:36px!important;box-shadow:none!important}
+ body.home-screen .academy-home-approved .home-shortcuts-approved .shortcut-number{top:14px!important;right:14px!important;width:34px!important;height:34px!important}
+ body.home-screen .academy-home-approved .home-shortcuts-approved b{font-size:18px!important;white-space:normal!important;text-align:center!important}
+}
+@media(max-width:390px){body.home-screen .academy-home-approved .home-shortcuts-approved button{min-height:148px!important}body.home-screen .academy-home-approved .home-shortcuts-approved b{font-size:16px!important}}
