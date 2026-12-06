@@ -668,10 +668,10 @@ body.academy-language-en .portal-benefits article{text-align:left}
 .home-shortcuts-approved .shortcut-number{top:14px;right:14px;width:34px;height:34px;border:0;background:#eef4f5;color:#47727a;font-size:15px}
 .home-shortcuts-approved .shortcut-icon{width:88px;height:88px;border-radius:50%;background:#edf6f4;box-shadow:none;font-size:38px}
 .home-shortcuts-approved b{font-size:20px;font-weight:900;white-space:normal;text-align:center}
-.home-hero-approved{height:250px;margin:54px 0 28px;border-radius:12px}
-.home-hero-approved .home-hero-overlay{align-items:flex-start;text-align:right;padding:26px 28px;background:linear-gradient(90deg,#092c4c30,#0a3158ed 70%)}
+.home-hero-approved{height:172px;margin:28px 0 20px;border-radius:12px}
+.home-hero-approved .home-hero-overlay{align-items:flex-start;text-align:right;padding:18px 24px;background:linear-gradient(90deg,#092c4c30,#0a3158ed 70%)}
 .home-hero-approved .home-hero-overlay h1,.home-hero-approved .home-hero-overlay p{max-width:100%}
-.home-hero-approved .home-hero-overlay h1{font-size:30px}
+.home-hero-approved .home-hero-overlay h1{font-size:23px}
 .home-articles-approved{margin-top:28px}
 @media(max-width:720px){
  .academy-home-approved{padding:10px 0 24px}
@@ -685,10 +685,10 @@ body.academy-language-en .portal-benefits article{text-align:left}
  .home-shortcuts-approved button{min-height:160px;padding:16px 8px}
  .home-shortcuts-approved .shortcut-icon{width:84px;height:84px;font-size:36px}
  .home-shortcuts-approved b{font-size:18px}
- .home-hero-approved{height:245px;margin:54px 0 24px}
- .home-hero-approved .home-hero-overlay{padding:22px 18px}
- .home-hero-approved .home-hero-overlay h1{font-size:25px}
- .home-hero-approved .home-hero-overlay p{font-size:16px}
+ .home-hero-approved{height:148px;margin:20px 0 16px}
+ .home-hero-approved .home-hero-overlay{padding:14px 16px}
+ .home-hero-approved .home-hero-overlay h1{font-size:20px}
+ .home-hero-approved .home-hero-overlay p{font-size:13px;margin-bottom:6px}
 }
 @media(max-width:390px){.home-shortcuts-approved button{min-height:148px}.home-shortcuts-approved b{font-size:16px}}
 
