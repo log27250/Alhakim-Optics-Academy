@@ -2,7 +2,7 @@
 const SUPABASE_URL='https://upmluemrhkadcffcsuzt.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_k0VCQgULXGy_qnjvfyQKkjg_M9x43HVc';
 const SUPABASE_ANON_JWT='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwbWx1ZW1yaGthZGNmZmNzdXp0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM5MTMzNDIsImV4cCI6MjEwOTQ4OTM0Mn0.TjDwjDgRVqTyXyFM_TSAsJMyEMcra7N7F71cVi4z4MU';
-let DB=null,dataSource='local',session=null,profile=null,deferredInstallPrompt=null;
+let DB=null,dataSource='local',session=null,profile=null,deferredInstallPrompt=null,authRefreshPromise=null;
 const HOME_DEFAULTS={
  logo_url:'./assets/alhakim-logo.png',
  founder_photo_url:'',
@@ -39,11 +39,21 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const first=(o,keys,f='')=>{for(const k of keys)if(o?.[k]!==undefined&&o[k]!==null&&o[k]!=='')return o[k];return f};
 const authHeaders=()=>({apikey:SUPABASE_ANON_JWT,Authorization:`Bearer ${session?.access_token||SUPABASE_ANON_JWT}`,'Content-Type':'application/json'});
 async function refreshAuthSession(){
- if(!session?.refresh_token)throw Error('انتهت جلسة الدخول. سجّل الخروج ثم ادخل مجدداً بحساب الإدارة.');
- const r=await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:SUPABASE_ANON_JWT,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:session.refresh_token})});
- const data=await r.json().catch(()=>({}));
- if(!r.ok||!data.access_token){session=null;profile=null;localStorage.removeItem('hakim_auth_session');syncAdminNavigation();throw Error('انتهت جلسة الدخول ولم نتمكن من تجديدها. سجّل الدخول مجدداً بحساب الإدارة.')}
- session=data;localStorage.setItem('hakim_auth_session',JSON.stringify(data));return data;
+ if(!session?.refresh_token)throw Error('لا توجد بيانات تجديد للجلسة. اتصل بالإنترنت وسجّل الدخول مجدداً عند الحاجة.');
+ if(authRefreshPromise)return authRefreshPromise;
+ authRefreshPromise=(async()=>{
+  let r;
+  try{r=await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:SUPABASE_ANON_JWT,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:session.refresh_token})})}
+  catch(error){throw Error('الاتصال غير متاح حالياً؛ احتفظنا بحسابك وبيانات الدخول. ستُجدد الجلسة تلقائياً عند عودة الإنترنت.')}
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok||!data.access_token){
+   const invalidToken=[400,401,403].includes(r.status)&&/refresh|token|invalid|expired|not found/i.test(String(data.msg||data.message||data.error_description||data.code||''));
+   if(invalidToken){session=null;profile=null;localStorage.removeItem('hakim_auth_session');localStorage.removeItem('hakim_owner_offline_hint');syncAdminNavigation();throw Error('انتهت صلاحية جلسة الدخول نهائياً. يلزم تسجيل الدخول مجدداً عند توفر الإنترنت.')}
+   throw Error('تعذر تجديد الجلسة مؤقتاً (HTTP '+r.status+'). لم نسجل خروجك؛ حاول مجدداً عند توفر الاتصال.');
+  }
+  session=data;localStorage.setItem('hakim_auth_session',JSON.stringify(data));return data;
+ })().finally(()=>{authRefreshPromise=null});
+ return authRefreshPromise;
 }
 async function authorizedFetch(url,options={}){
  let response=await fetch(url,{...options,headers:{...(options.headers||{}),...authHeaders()}});
@@ -263,6 +273,7 @@ const ACADEMY_ADMIN_EMAIL='alhakimoptic@gmail.com';
 function currentAccountEmail(){let email=session?.user?.email||session?.email||session?.user_metadata?.email||'';if(!email){try{const saved=JSON.parse(localStorage.getItem('hakim_auth_session')||'null');email=saved?.user?.email||saved?.email||''}catch(_){}}return String(email).trim().toLowerCase()}
 function isAdminAccount(){return currentAccountEmail()===ACADEMY_ADMIN_EMAIL}
 function isAdmin(){return isAdminAccount()&&profile?.is_admin===true}
+function adminOfflineNotice(){return !navigator.onLine?'<div class="notice" role="status">أنت داخل حساب مالك الأكاديمية. نافذة الإدارة والمحتويات المحفوظة متاحة دون إنترنت؛ أما الحفظ والتعديل والمزامنة مع قاعدة البيانات فتُستكمل عند عودة الاتصال.</div>':''}
 function canViewLesson(l){return isAdmin()||String(l?.status||'').toLowerCase()==='published'||(!l?.status&&!l?.review_required)}
 function syncAdminNavigation(){syncStudentDashboardNavigation();const canEnter=isAdmin();document.querySelectorAll('[data-page="admin"]').forEach(b=>{b.hidden=!canEnter;b.setAttribute('aria-hidden',String(!canEnter))});const top=document.getElementById('adminTopButton');if(top){top.hidden=!canEnter;top.onclick=()=>{if(!isAdmin())return;showPage('admin')}}const entry=document.getElementById('homeAdminEntry');if(entry)entry.remove()}
 function syncStudentDashboardNavigation(){const b=document.getElementById('studentDashboardTopButton');if(b){const visible=!!(session?.user?.id||session?.user?.email)&&!isAdmin();b.hidden=!visible;b.style.display=visible?'inline-flex':'none';b.onclick=()=>renderMyStudentPerformance();b.setAttribute('aria-hidden',String(!visible));}}
@@ -1647,10 +1658,13 @@ async function signUpStudent(name,email,password){
 async function loadProfile(){
  if(!session){profile=null;syncAdminNavigation();return}
  const email=String(session.user?.email||'').trim().toLowerCase();
- let admin=false;
- if(email===ACADEMY_ADMIN_EMAIL){try{admin=(await rpc('is_academy_admin'))===true}catch(e){console.error('Admin role verification failed:',e);admin=false}}
- profile={role:admin?'admin':'student',is_admin:admin,display_name:session.user?.user_metadata?.full_name||session.user?.user_metadata?.name||''};
- syncAdminNavigation();startFullOfflineSync().catch(error=>console.warn('Offline content sync will resume:',error));return profile;
+ let admin=false,offlineOwner=false;
+ if(email===ACADEMY_ADMIN_EMAIL){
+  try{admin=(await rpc('is_academy_admin'))===true}
+  catch(e){const networkUnavailable=!navigator.onLine||e instanceof TypeError||/failed to fetch|networkerror|load failed|connection|timeout/i.test(String(e?.message||''));if(networkUnavailable){admin=true;offlineOwner=true;console.info('Owner account recognized for offline dashboard display; server-side permissions remain authoritative.')}else console.error('Admin role verification failed:',e)}
+ }
+ profile={role:admin?'admin':'student',is_admin:admin,offline_owner:offlineOwner,display_name:session.user?.user_metadata?.full_name||session.user?.user_metadata?.name||''};
+ syncAdminNavigation();if(navigator.onLine)startFullOfflineSync().catch(error=>console.warn('Offline content sync will resume:',error));return profile;
 }
 function signOut(){session=null;profile=null;syncAdminNavigation();localStorage.removeItem('hakim_auth_session');showPage('accounts')}
 function renderAccounts(){
@@ -1675,7 +1689,7 @@ async function renderAdmin(){
  if(!adminGuard()){pageShell('نافذة الإدارة','هذه النافذة مخصصة لإدارة الأكاديمية.',`<div class="notice">تعذر التحقق من صلاحية الإدارة. أعد تسجيل الدخول بعد تحديث الصفحة.</div><button class="secondary" onclick="signOut()">تسجيل الخروج</button>`);return}
  let stats={questions:0,certificates:0,attempts:0};
  try{[stats.questions,stats.certificates,stats.attempts]=await Promise.all(['academy_exam_questions','academy_certificates','academy_exam_attempts'].map(async t=>(await rest(t,'select=id')).length))}catch(e){}
- pageShell('نافذة إدارة الأكاديمية','مرحباً بك في لوحة تحكم أكاديمية الحكيم. اختر المجال الذي تريد إدارته.',`
+ pageShell('نافذة إدارة الأكاديمية','مرحباً بك في لوحة تحكم أكاديمية الحكيم. اختر المجال الذي تريد إدارته.',`${adminOfflineNotice()}
  <div class="admin-grid">
   <button class="quick-card" onclick="adminReferences()"><b>إدارة المكتبة العلمية</b><small>إضافة وتعديل الكتب والأبحاث والدراسات والأوراق العلمية وربطها بالمحاضرات.</small></button>\n  <button class="quick-card" onclick="adminReferenceUploadSettings()"><b>إعدادات المكتبة ورفع المراجع من الهاتف</b><small>رفع ملفات PDF متعددة مباشرة من الهاتف وإضافتها إلى المكتبة.</small></button>
   <button class="quick-card" onclick="adminHomepageSettings()"><b>إدارة الواجهة الرئيسية</b><small>الشعار، الصور، بيانات المؤسس، النصوص، الألوان والاختصارات.</small></button>
