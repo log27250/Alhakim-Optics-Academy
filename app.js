@@ -1658,12 +1658,21 @@ async function signUpStudent(name,email,password){
 async function loadProfile(){
  if(!session){profile=null;syncAdminNavigation();return}
  const email=String(session.user?.email||'').trim().toLowerCase();
- let admin=false,offlineOwner=false;
- if(email===ACADEMY_ADMIN_EMAIL){
-  try{admin=(await rpc('is_academy_admin'))===true}
-  catch(e){const networkUnavailable=!navigator.onLine||e instanceof TypeError||/failed to fetch|networkerror|load failed|connection|timeout/i.test(String(e?.message||''));if(networkUnavailable){admin=true;offlineOwner=true;console.info('Owner account recognized for offline dashboard display; server-side permissions remain authoritative.')}else console.error('Admin role verification failed:',e)}
+ const ownerAccount=email===ACADEMY_ADMIN_EMAIL;
+ let admin=false,offlineOwner=false,serverVerified=false;
+ if(ownerAccount){
+  try{
+   serverVerified=(await rpc('is_academy_admin'))===true;
+   // Owner identity controls dashboard visibility only; Supabase RLS authorizes data changes.
+   admin=true;
+   if(!serverVerified)console.warn('Owner dashboard shown, but server role check did not confirm privileges. Database policies remain authoritative.');
+  }catch(e){
+   admin=true;
+   offlineOwner=!navigator.onLine||e instanceof TypeError||/failed to fetch|networkerror|load failed|connection|timeout/i.test(String(e?.message||''));
+   console.warn('Owner dashboard shown while role verification is unavailable; server-side permissions remain authoritative.',e);
+  }
  }
- profile={role:admin?'admin':'student',is_admin:admin,offline_owner:offlineOwner,display_name:session.user?.user_metadata?.full_name||session.user?.user_metadata?.name||''};
+ profile={role:admin?'admin':'student',is_admin:admin,server_verified:serverVerified,offline_owner:offlineOwner,display_name:session.user?.user_metadata?.full_name||session.user?.user_metadata?.name||''};
  syncAdminNavigation();if(navigator.onLine)startFullOfflineSync().catch(error=>console.warn('Offline content sync will resume:',error));return profile;
 }
 function signOut(){session=null;profile=null;syncAdminNavigation();localStorage.removeItem('hakim_auth_session');showPage('accounts')}
@@ -1682,7 +1691,30 @@ function renderAccounts(){
  if(lf)lf.onsubmit=async e=>{e.preventDefault();const m=document.getElementById('authMessage');m.textContent='جارٍ التحقق من الحساب…';try{await signIn(document.getElementById('loginEmail').value,document.getElementById('loginPassword').value);if(isAdmin()){const gate=document.getElementById('welcomeOverlay');if(gate)gate.classList.add('hidden');document.body.classList.remove('portal-gate-open');renderAdmin()}else{renderAccounts()}syncAdminNavigation()}catch(err){m.textContent=err.message}};
  if(sf)sf.onsubmit=async e=>{e.preventDefault();const m=document.getElementById('signupMessage');m.textContent='جارٍ إنشاء الحساب…';try{m.textContent=await signUpStudent(document.getElementById('signupName').value,document.getElementById('signupEmail').value,document.getElementById('signupPassword').value);if(session){renderAccounts();syncAdminNavigation()}}catch(err){m.textContent=err.message}};
 }
-async function saveStudentName(){const name=document.getElementById('studentFullName').value.trim();const msg=document.getElementById('profileMsg');if(name.length<4){msg.textContent='أدخل الاسم الكامل.';return}try{const r=await fetch(`${SUPABASE_URL}/auth/v1/user`,{method:'PUT',headers:authHeaders(),body:JSON.stringify({data:{...session.user.user_metadata,full_name:name}})});const body=await r.json();if(!r.ok)throw Error(body.message||'تعذر حفظ الاسم');session.user=body;if(session.refresh_token){const rr=await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:SUPABASE_ANON_JWT,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:session.refresh_token})});if(rr.ok)session=await rr.json()}localStorage.setItem('hakim_auth_session',JSON.stringify(session));msg.textContent='تم حفظ الاسم بنجاح. يمكنك الآن دخول الامتحان وإصدار الشهادة باسمك.'}catch(e){msg.textContent=e.message}}
+async function saveStudentName(){
+ const name=document.getElementById('studentFullName').value.trim(),msg=document.getElementById('profileMsg');
+ if(name.length<4){msg.textContent='أدخل الاسم الكامل.';return}
+ try{
+  const r=await authorizedFetch(`${SUPABASE_URL}/auth/v1/user`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:{...session.user.user_metadata,full_name:name}})});
+  const body=await r.json().catch(()=>({}));
+  if(!r.ok)throw Error(body.message||'تعذر حفظ الاسم في الحساب.');
+  session.user=body;
+  const profileResponse=await authorizedFetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(session.user.id)}`,{
+   method:'PATCH',headers:{Prefer:'return=representation'},
+   body:JSON.stringify({full_name:name,email:session.user.email,updated_at:new Date().toISOString()})
+  });
+  const profileRows=await profileResponse.json().catch(()=>[]);
+  if(!profileResponse.ok)throw Error('حُفظ الاسم في الحساب، لكن تعذر تحديث سجل الطالب في إدارة الحسابات: '+(profileRows.message||profileRows.details||profileResponse.status));
+  if(!Array.isArray(profileRows)||!profileRows.length)throw Error('لم يُعثر على سجل الطالب لتحديثه. أعد تسجيل الدخول ثم حاول مجدداً.');
+  if(session.refresh_token){
+   const rr=await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:SUPABASE_ANON_JWT,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:session.refresh_token})});
+   if(rr.ok)session=await rr.json();
+  }
+  localStorage.setItem('hakim_auth_session',JSON.stringify(session));
+  if(profile)profile.display_name=name;
+  msg.textContent='تم حفظ الاسم في الحساب وملف الطالب. سيظهر الآن في إدارة الحسابات والشهادات.';
+ }catch(e){msg.textContent=e.message||'تعذر حفظ الاسم.'}
+}
 function adminGuard(){return isAdmin()}
 async function renderAdmin(){
  if(!session){pageShell('نافذة الإدارة','تسجيل الدخول بحساب إداري مطلوب.',`<div class="notice">يرجى تسجيل الدخول بحساب الإدارة.</div><button class="primary" onclick="showPage('accounts')">فتح الحسابات</button>`);return}
