@@ -34,7 +34,7 @@ const main=document.getElementById('main');
 let academyNavigationStack=[];
 let academyRestoringNavigation=false;
 function rememberAcademyView(){if(academyRestoringNavigation||!main?.innerHTML)return;academyNavigationStack.push({html:main.innerHTML,home:document.body.classList.contains('home-screen')});if(academyNavigationStack.length>30)academyNavigationStack.shift()}
-function goBackAcademy(){const previous=academyNavigationStack.pop();if(!previous){renderHome();return}academyRestoringNavigation=true;document.body.classList.toggle('home-screen',!!previous.home);main.innerHTML=previous.html;academyRestoringNavigation=false;bindAcademyImageFallbacks(main);syncAdminNavigation();window.scrollTo({top:0,behavior:'smooth'})}
+function goBackAcademy(){const previous=academyNavigationStack.pop();if(!previous){renderHome();return}academyRestoringNavigation=true;if(previous.home){renderHome();academyRestoringNavigation=false;return}document.body.classList.remove('home-screen');main.innerHTML=previous.html;if(main.querySelector('#loginForm'))renderAccounts();academyRestoringNavigation=false;bindAcademyImageFallbacks(main);syncAdminNavigation();window.scrollTo({top:0,behavior:'smooth'})}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const first=(o,keys,f='')=>{for(const k of keys)if(o?.[k]!==undefined&&o[k]!==null&&o[k]!=='')return o[k];return f};
 const authHeaders=()=>({apikey:SUPABASE_ANON_JWT,Authorization:`Bearer ${session?.access_token||SUPABASE_ANON_JWT}`,'Content-Type':'application/json'});
