@@ -425,7 +425,6 @@ function renderHome(){
  document.documentElement.style.setProperty('--home-bg',s.background_color||'#f3f6f7');
  document.documentElement.style.setProperty('--home-primary',s.primary_color||'#123c61');
  document.documentElement.style.setProperty('--home-accent',s.accent_color||'#d6b66c');
- // Preserve the Clinical Skills shortcut even when legacy homepage settings are loaded from Supabase.
  const configuredLinks=Array.isArray(s.quick_links)?s.quick_links:HOME_DEFAULTS.quick_links;
  const skillsDefault=HOME_DEFAULTS.quick_links.find(x=>x.page==='clinical-hub');
  const configuredSkills=configuredLinks.find(x=>x.page==='clinical-hub');
@@ -434,32 +433,24 @@ function renderHome(){
  quickSource.splice(departmentIndex>=0?departmentIndex+1:1,0,{...skillsDefault,...(configuredSkills||{}),visible:true});
  const quick=quickSource.filter(x=>x.visible!==false).slice(0,5);
  main.innerHTML=`
- <div class="academy-home">
-  <section class="home-top-search"><div class="home-search-title"><span>⌕</span><input id="globalSearch" placeholder="ابحث عن دورات، مصادر، أو طلب..." autocomplete="off"><button id="searchBtn" aria-label="بحث">⌕</button></div><div class="home-notices"><button aria-label="الإشعارات" title="الإشعارات">♧<i></i></button><button aria-label="حسابي" title="حسابي" onclick="showPage('accounts')">◉</button></div></section>
-  <section id="offlineSyncBadge" class="offline-sync-badge" aria-live="polite"><span>●</span><span><b>حالة النسخة دون اتصال</b><small>جارٍ قراءة آخر تحديث محفوظ…</small></span></section>
-  <section class="home-identity-row">
+ <div class="academy-home academy-home-approved">
+  <section class="home-profile-card">
    <div class="home-founder" ${s.show_founder===false?'hidden':''}>
     ${founderImage(s.founder_photo_url,s.founder_name)}
     <div><small>المؤسس: والعضو المنتدب</small><h2>${esc(s.founder_name)}</h2><p>${esc(s.founder_title)}</p></div>
    </div>
-   <nav class="home-shortcuts">${quick.map((x,i)=>`<button onclick="showPage('${esc(x.page)}')"><span class="shortcut-number">${i+1}</span><span class="shortcut-icon">${esc(x.icon||'▣')}</span><b>${esc(x.page==='library'?'المكتبة':x.label)}</b></button>`).join('')}</nav>
   </section>
-  <section class="home-columns">
-   <aside class="home-academy-side" ${s.show_academy_card===false?'hidden':''}>
-    <h2>الأكاديمية</h2><article class="academy-brand-card">${homeImage(s.academy_card_image_url||s.logo_url,'الأكاديمية','academy-card-logo')}<b>الأكاديمية<br>للبصريات</b><div class="academy-eye-mark">◉</div></article>
-   </aside>
-   <div class="home-center-column">
-    <section class="home-hero-banner">${homeImage(s.hero_image_url,'رحلة تعليمية في علوم البصريات','home-hero-photo')}<div class="home-hero-overlay"><h1>${esc(s.welcome_title)}</h1><p>${esc(s.welcome_subtitle)}</p><button onclick="showPage('departments')">ابدأ رحلتك التعليمية الآن ←</button></div></section>
-    <section class="home-featured-courses" ${s.show_courses===false?'hidden':''}><div class="home-section-heading"><h2>الدورات المميزة</h2><button onclick="showPage('courses')">عرض الكل ←</button></div><div class="home-course-cards">${((s.featured_course_ids||[]).length?(s.featured_course_ids.map(id=>(HOME_COURSES||[]).find(c=>String(c.id)===String(id))).filter(Boolean)):(HOME_COURSES||[]).slice(0,3)).slice(0,3).map((c,i)=>`<article class="home-course-card"><div class="course-thumb course-thumb-${i+1}">${i===0?'🎓':i===1?'👁':'📚'}</div><small>دورات أكاديمية الحكيم</small><b>${esc(c.title_ar||c.title_en)}</b><p>${esc(c.description_en||'برنامج تدريبي متخصص في علوم البصريات.')}</p><button onclick="showCourse('${esc(c.id)}')">تفاصيل الدورة</button></article>`).join('')||'<div class="home-course-empty">الدورات التدريبية المميزة ستظهر هنا بعد نشرها من الإدارة.</div>'}</div></section>
-   </div>
-   <aside class="home-articles" ${s.show_articles===false?'hidden':''}><h2>المقالات والبحوث</h2>${(s.articles||[]).slice(0,5).map((x,i)=>`<article class="home-article">${homeImage(x.image,x.title,'')}<div><b>${esc(x.title)}</b><p>${esc(x.description||'مقال علمي من مكتبة الأكاديمية.')}</p></div></article>`).join('')}</aside>
+  <nav class="home-shortcuts home-shortcuts-approved" aria-label="روابط الأكاديمية">
+   ${quick.map((x,i)=>`<button type="button" onclick="showPage('${esc(x.page)}')"><span class="shortcut-number">${i+1}</span><span class="shortcut-icon">${esc(x.icon||'▣')}</span><b>${esc(x.page==='library'?'المكتبة':x.label)}</b></button>`).join('')}
+  </nav>
+  <section class="home-hero-banner home-hero-approved">
+   ${homeImage(s.hero_image_url,'رحلة تعليمية في علوم البصريات','home-hero-photo')}
+   <div class="home-hero-overlay"><h1>${esc(s.welcome_title)}</h1><p>${esc(s.welcome_subtitle)}</p><button type="button" onclick="showPage('departments')">ابدأ رحلتك التعليمية الآن ←</button></div>
   </section>
-  <section class="home-bottom-links"><span>أكاديمية الحكيم للبصريات</span><span>معاً نحو مستقبل أفضل لعلوم البصريات</span><span>© ${new Date().getFullYear()} ALHAKIM OPTICS ACADEMY</span></section>
-  <div id="searchResults" class="search-results home-search-results"></div>
+  <section class="home-featured-courses" ${s.show_courses===false?'hidden':''}><div class="home-section-heading"><h2>الدورات المميزة</h2><button onclick="showPage('courses')">عرض الكل ←</button></div><div class="home-course-cards">${((s.featured_course_ids||[]).length?(s.featured_course_ids.map(id=>(HOME_COURSES||[]).find(c=>String(c.id)===String(id))).filter(Boolean)):(HOME_COURSES||[]).slice(0,3)).slice(0,3).map((c,i)=>`<article class="home-course-card"><div class="course-thumb course-thumb-${i+1}">${i===0?'🎓':i===1?'👁':'📚'}</div><small>دورات أكاديمية الحكيم</small><b>${esc(c.title_ar||c.title_en)}</b><p>${esc(c.description_en||'برنامج تدريبي متخصص في علوم البصريات.')}</p><button onclick="showCourse('${esc(c.id)}')">تفاصيل الدورة</button></article>`).join('')||'<div class="home-course-empty">الدورات التدريبية المميزة ستظهر هنا بعد نشرها من الإدارة.</div>'}</div></section>
+  <section class="home-articles home-articles-approved" ${s.show_articles===false?'hidden':''}><h2>المقالات والبحوث</h2>${(s.articles||[]).slice(0,5).map(x=>`<article class="home-article">${homeImage(x.image,x.title,'')}<div><b>${esc(x.title)}</b><p>${esc(x.description||'مقال علمي من مكتبة الأكاديمية.')}</p></div></article>`).join('')}</section>
+  <div class="home-bottom-links"><span>أكاديمية الحكيم للبصريات</span><span>معاً نحو مستقبل أفضل لعلوم البصريات</span><span>© ${new Date().getFullYear()} ALHAKIM OPTICS ACADEMY</span></div>
  </div>`;
- const globalInput=document.getElementById('globalSearch'),globalButton=document.getElementById('searchBtn');
- if(globalButton)globalButton.onclick=()=>search(globalInput?.value,'searchResults');
- if(globalInput){globalInput.addEventListener('input',()=>search(globalInput.value,'searchResults'));globalInput.addEventListener('keydown',e=>{if(e.key==='Enter')search(globalInput.value,'searchResults')})}
  syncAdminNavigation();
  refreshOfflineSyncBadge();
  window.scrollTo({top:0,behavior:'smooth'});
