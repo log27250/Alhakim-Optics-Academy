@@ -272,7 +272,9 @@ function isUuid(v){return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a
 const ACADEMY_ADMIN_EMAIL='alhakimoptic@gmail.com';
 function currentAccountEmail(){let email=session?.user?.email||session?.email||session?.user_metadata?.email||'';if(!email){try{const saved=JSON.parse(localStorage.getItem('hakim_auth_session')||'null');email=saved?.user?.email||saved?.email||''}catch(_){}}return String(email).trim().toLowerCase()}
 function isAdminAccount(){return currentAccountEmail()===ACADEMY_ADMIN_EMAIL}
-function isAdmin(){return isAdminAccount()&&profile?.is_admin===true}
+// Owner email controls dashboard visibility immediately, including before the async profile check.
+// This is UI routing only; all privileged database operations remain protected by Supabase RLS.
+function isAdmin(){return isAdminAccount()}
 function adminOfflineNotice(){return !navigator.onLine?'<div class="notice" role="status">أنت داخل حساب مالك الأكاديمية. نافذة الإدارة والمحتويات المحفوظة متاحة دون إنترنت؛ أما الحفظ والتعديل والمزامنة مع قاعدة البيانات فتُستكمل عند عودة الاتصال.</div>':''}
 function canViewLesson(l){return isAdmin()||String(l?.status||'').toLowerCase()==='published'||(!l?.status&&!l?.review_required)}
 function syncAdminNavigation(){syncStudentDashboardNavigation();const canEnter=isAdmin();document.querySelectorAll('[data-page="admin"]').forEach(b=>{b.hidden=!canEnter;b.setAttribute('aria-hidden',String(!canEnter))});const top=document.getElementById('adminTopButton');if(top){top.hidden=!canEnter;top.onclick=()=>{if(!isAdmin())return;showPage('admin')}}const entry=document.getElementById('homeAdminEntry');if(entry)entry.remove()}
