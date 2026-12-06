@@ -1,5 +1,5 @@
 /* HAKIM OPTICS ACADEMY — lightweight offline-first application shell */
-const CACHE_NAME='alhakim-academy-v31-offline-formal-exam-bank-2026-11-26';
+const CACHE_NAME='alhakim-academy-v32-navigation-password-recovery-2026-12-06';
 const MEDIA_CACHE='alhakim-academy-media-v1';
 const COMPLETE_KEY='./__offline_install_complete__';
 const CORE=[
