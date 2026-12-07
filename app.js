@@ -87,23 +87,28 @@ const OFFLINE_DB_NAME='alhakim-academy-offline';
 let offlineQuestionBanks=new Map(),offlineMediaMap=new Map();
 const OFFLINE_MEDIA_CACHE='alhakim-academy-media-v1';
 function openOfflineDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(OFFLINE_DB_NAME,3);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains('lesson_questions'))db.createObjectStore('lesson_questions',{keyPath:'lesson_id'});if(!db.objectStoreNames.contains('academy_meta'))db.createObjectStore('academy_meta',{keyPath:'key'});if(!db.objectStoreNames.contains('media_map'))db.createObjectStore('media_map',{keyPath:'source_url'})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+function normalizeQuestionOptions(options){
+ if(!Array.isArray(options))return [];
+ const seen=new Map(),clean=[];
+ for(const option of options){
+  const raw=String(typeof option==='string'||typeof option==='number'?option:(option?.text??option?.option_en??option?.label??option?.value??'')).normalize('NFC').trim();
+  const key=raw.toLocaleLowerCase().replace(/\\s+/g,' ');
+  if(!key){clean.push(option);continue}
+  const previousIndex=seen.get(key);
+  if(previousIndex!==undefined){
+   const previous=clean[previousIndex];
+   const currentCorrect=typeof option==='object'&&option?.is_correct===true;
+   const previousCorrect=typeof previous==='object'&&previous?.is_correct===true;
+   if(currentCorrect&&!previousCorrect)clean[previousIndex]=option;
+   continue;
+  }
+  seen.set(key,clean.length);clean.push(option);
+ }
+ return clean;
+}
 function normalizeOfflineQuestionBank(questions){
  if(!Array.isArray(questions))return [];
- return questions.map(q=>{
-  const seen=new Map(),options=[];
-  for(const option of Array.isArray(q?.options)?q.options:[]){
-   const raw=String(option?.text??option?.option_en??option?.label??option?.value??'').normalize('NFC').trim();
-   const key=raw.toLocaleLowerCase().replace(/\s+/g,' ');
-   if(!key){options.push(option);continue}
-   const previous=seen.get(key);
-   if(previous){
-    if(option?.is_correct===true&&previous.is_correct!==true){const index=options.indexOf(previous);if(index>=0)options[index]=option;seen.set(key,option)}
-    continue;
-   }
-   seen.set(key,option);options.push(option);
-  }
-  return {...q,options};
- });
+ return questions.map(q=>({...q,options:normalizeQuestionOptions(q?.options)}));
 }
 async function saveOfflineQuestionBanks(records){const db=await openOfflineDB();await new Promise((resolve,reject)=>{const tx=db.transaction('lesson_questions','readwrite'),store=tx.objectStore('lesson_questions');records.forEach(x=>{const questions=normalizeOfflineQuestionBank(x.questions);store.put({...x,questions});offlineQuestionBanks.set(String(x.lesson_id),questions)});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)});db.close()}
 async function readOfflineQuestionBank(lessonId){const key=String(lessonId);if(offlineQuestionBanks.has(key)){const questions=normalizeOfflineQuestionBank(offlineQuestionBanks.get(key));offlineQuestionBanks.set(key,questions);return questions}try{const db=await openOfflineDB();const value=await new Promise((resolve,reject)=>{const req=db.transaction('lesson_questions','readonly').objectStore('lesson_questions').get(key);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error)});db.close();if(value?.questions){const questions=normalizeOfflineQuestionBank(value.questions);offlineQuestionBanks.set(key,questions);if(questions.length!==value.questions.length||questions.some((q,i)=>q.options?.length!==value.questions[i]?.options?.length))await saveOfflineQuestionBanks([{lesson_id:key,questions,synced_at:value.synced_at}]);return questions}}catch(e){console.warn('Offline question bank unavailable:',e)}return null}
@@ -1535,14 +1540,15 @@ async function readOfflineDepartmentExamBank(code){
   const db=await openOfflineDB();
   const row=await new Promise((resolve,reject)=>{const req=db.transaction('academy_meta','readonly').objectStore('academy_meta').get('department_exam_questions');req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error)});
   db.close();
-  return (row?.value||[]).filter(q=>String(q.department_code)===String(code));
+  return (row?.value||[]).filter(q=>String(q.department_code)===String(code)).map(q=>({...q,options:normalizeQuestionOptions(q.options)}));
  }catch(error){console.warn('Offline department exam bank unavailable:',error);return []}
 }
 async function saveOfflineDepartmentExamBank(records){
  const db=await openOfflineDB();
  await new Promise((resolve,reject)=>{
   const tx=db.transaction('academy_meta','readwrite');
-  tx.objectStore('academy_meta').put({key:'department_exam_questions',value:records,synced_at:new Date().toISOString()});
+  const cleanRecords=records.map(q=>({...q,options:normalizeQuestionOptions(q.options)}));
+  tx.objectStore('academy_meta').put({key:'department_exam_questions',value:cleanRecords,synced_at:new Date().toISOString()});
   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
  });
  db.close();
@@ -1569,7 +1575,7 @@ async function startDepartmentExam(code){
   renderDepartmentExam(exam);
  }catch(e){alert(e.message)}
 }
-function renderDepartmentExam(exam){const questions=exam.questions||[];window.activeAcademyExam=exam;pageShell(exam.exam_title_en||('الامتحان الشامل · '+exam.department_code),exam.exam_title_ar||(`عدد الأسئلة: ${exam.total_questions} · درجة النجاح: ${exam.pass_mark}%`), `<form id="departmentExamForm" class="content-card">${questions.map((q,i)=>{const opts=Array.isArray(q.options)?q.options:[];return `<section class="question exam-question"><b>${i+1}. ${esc(q.question)}</b>${opts.map((o,j)=>{const val=typeof o==='object'?String(o.value??o.id??o.label??j):String(o);const label=typeof o==='object'?String(o.label??o.text??val):String(o);return `<label class="exam-option"><input type="radio" name="q_${esc(q.id)}" value="${esc(val)}" required><span>${esc(label)}</span></label>`}).join('')}</section>`}).join('')}<button class="primary" type="submit">تسليم الامتحان وتصحيح الإجابات</button><button class="secondary" type="button" onclick="showDepartment('${esc(exam.department_code)}')">إلغاء والعودة للقسم</button><p id="examMessage" class="form-message"></p></form>`);document.getElementById('departmentExamForm').onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,answers={};questions.forEach(q=>{const selected=form.querySelector(`input[name="q_${CSS.escape(q.id)}"]:checked`);if(selected)answers[q.id]=selected.value});const msg=document.getElementById('examMessage');msg.textContent='جارٍ التصحيح…';try{if(exam.offline_local){
+function renderDepartmentExam(exam){const questions=(exam.questions||[]).map(q=>({...q,options:normalizeQuestionOptions(q.options)}));window.activeAcademyExam=exam;pageShell(exam.exam_title_en||('الامتحان الشامل · '+exam.department_code),exam.exam_title_ar||(`عدد الأسئلة: ${exam.total_questions} · درجة النجاح: ${exam.pass_mark}%`), `<form id="departmentExamForm" class="content-card">${questions.map((q,i)=>{const opts=Array.isArray(q.options)?q.options:[];return `<section class="question exam-question"><b>${i+1}. ${esc(q.question)}</b>${opts.map((o,j)=>{const val=typeof o==='object'?String(o.value??o.id??o.label??j):String(o);const label=typeof o==='object'?String(o.label??o.text??val):String(o);return `<label class="exam-option"><input type="radio" name="q_${esc(q.id)}" value="${esc(val)}" required><span>${esc(label)}</span></label>`}).join('')}</section>`}).join('')}<button class="primary" type="submit">تسليم الامتحان وتصحيح الإجابات</button><button class="secondary" type="button" onclick="showDepartment('${esc(exam.department_code)}')">إلغاء والعودة للقسم</button><p id="examMessage" class="form-message"></p></form>`);document.getElementById('departmentExamForm').onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,answers={};questions.forEach(q=>{const selected=form.querySelector(`input[name="q_${CSS.escape(q.id)}"]:checked`);if(selected)answers[q.id]=selected.value});const msg=document.getElementById('examMessage');msg.textContent='جارٍ التصحيح…';try{if(exam.offline_local){
     const correct=questions.filter(q=>{const selected=answers[q.id];return q.options.some(o=>String(o.value??o.id??o.label??'')===String(selected)&&o.is_correct===true)}).length;
     const score=Math.round((correct/Math.max(1,questions.length))*100);
     pageShell('نتيجة الاختبار التدريبي دون اتصال',score>=exam.pass_mark?'اجتزت الاختبار التدريبي.':'يمكنك إعادة المحاولة بعد مراجعة المحاضرات.',`<div class="content-card"><h2>${score>=exam.pass_mark?'ناجح في الاختبار التدريبي ✓':'لم تحقق درجة النجاح بعد'}</h2><p>النتيجة: <b>${score}%</b></p><p>الإجابات الصحيحة: ${correct} من ${questions.length}</p><p class="notice">هذه نتيجة تدريبية محفوظة على الجهاز فقط. لا تُرسل إلى الإدارة ولا تصدر عنها شهادة. يلزم الاتصال بالإنترنت لإجراء الامتحان الرسمي وتسجيل النتيجة.</p><button class="secondary" onclick="showDepartment('${esc(exam.department_code)}')">العودة إلى القسم</button></div>`);
