@@ -93,7 +93,7 @@ function normalizeOfflineQuestionBank(questions){
   const seen=new Map(),options=[];
   for(const option of Array.isArray(q?.options)?q.options:[]){
    const raw=String(option?.text??option?.option_en??option?.label??option?.value??'').normalize('NFC').trim();
-   const key=raw.toLocaleLowerCase().replace(/\\s+/g,' ');
+   const key=raw.toLocaleLowerCase().replace(/\s+/g,' ');
    if(!key){options.push(option);continue}
    const previous=seen.get(key);
    if(previous){
