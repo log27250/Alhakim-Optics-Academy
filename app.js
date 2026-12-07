@@ -87,8 +87,26 @@ const OFFLINE_DB_NAME='alhakim-academy-offline';
 let offlineQuestionBanks=new Map(),offlineMediaMap=new Map();
 const OFFLINE_MEDIA_CACHE='alhakim-academy-media-v1';
 function openOfflineDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(OFFLINE_DB_NAME,3);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains('lesson_questions'))db.createObjectStore('lesson_questions',{keyPath:'lesson_id'});if(!db.objectStoreNames.contains('academy_meta'))db.createObjectStore('academy_meta',{keyPath:'key'});if(!db.objectStoreNames.contains('media_map'))db.createObjectStore('media_map',{keyPath:'source_url'})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
-async function saveOfflineQuestionBanks(records){const db=await openOfflineDB();await new Promise((resolve,reject)=>{const tx=db.transaction('lesson_questions','readwrite'),store=tx.objectStore('lesson_questions');records.forEach(x=>{store.put(x);offlineQuestionBanks.set(String(x.lesson_id),x.questions)});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)});db.close()}
-async function readOfflineQuestionBank(lessonId){const key=String(lessonId);if(offlineQuestionBanks.has(key))return offlineQuestionBanks.get(key);try{const db=await openOfflineDB();const value=await new Promise((resolve,reject)=>{const req=db.transaction('lesson_questions','readonly').objectStore('lesson_questions').get(key);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error)});db.close();if(value?.questions){offlineQuestionBanks.set(key,value.questions);return value.questions}}catch(e){console.warn('Offline question bank unavailable:',e)}return null}
+function normalizeOfflineQuestionBank(questions){
+ if(!Array.isArray(questions))return [];
+ return questions.map(q=>{
+  const seen=new Map(),options=[];
+  for(const option of Array.isArray(q?.options)?q.options:[]){
+   const raw=String(option?.text??option?.option_en??option?.label??option?.value??'').normalize('NFC').trim();
+   const key=raw.toLocaleLowerCase().replace(/\\s+/g,' ');
+   if(!key){options.push(option);continue}
+   const previous=seen.get(key);
+   if(previous){
+    if(option?.is_correct===true&&previous.is_correct!==true){const index=options.indexOf(previous);if(index>=0)options[index]=option;seen.set(key,option)}
+    continue;
+   }
+   seen.set(key,option);options.push(option);
+  }
+  return {...q,options};
+ });
+}
+async function saveOfflineQuestionBanks(records){const db=await openOfflineDB();await new Promise((resolve,reject)=>{const tx=db.transaction('lesson_questions','readwrite'),store=tx.objectStore('lesson_questions');records.forEach(x=>{const questions=normalizeOfflineQuestionBank(x.questions);store.put({...x,questions});offlineQuestionBanks.set(String(x.lesson_id),questions)});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)});db.close()}
+async function readOfflineQuestionBank(lessonId){const key=String(lessonId);if(offlineQuestionBanks.has(key)){const questions=normalizeOfflineQuestionBank(offlineQuestionBanks.get(key));offlineQuestionBanks.set(key,questions);return questions}try{const db=await openOfflineDB();const value=await new Promise((resolve,reject)=>{const req=db.transaction('lesson_questions','readonly').objectStore('lesson_questions').get(key);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error)});db.close();if(value?.questions){const questions=normalizeOfflineQuestionBank(value.questions);offlineQuestionBanks.set(key,questions);if(questions.length!==value.questions.length||questions.some((q,i)=>q.options?.length!==value.questions[i]?.options?.length))await saveOfflineQuestionBanks([{lesson_id:key,questions,synced_at:value.synced_at}]);return questions}}catch(e){console.warn('Offline question bank unavailable:',e)}return null}
 function offlineMediaHash(value){let h=2166136261;for(let i=0;i<value.length;i++){h^=value.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(16).padStart(8,'0')+'-'+value.length.toString(16)}
 async function loadOfflineMediaMap(){try{const db=await openOfflineDB();const rows=await new Promise((resolve,reject)=>{const req=db.transaction('media_map','readonly').objectStore('media_map').getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error)});db.close();rows.forEach(x=>offlineMediaMap.set(x.source_url,x.local_url))}catch(e){console.info('Offline image map not available:',e.message)}}
 async function cacheWikimediaLessonImages(maxNewImages=Number.MAX_SAFE_INTEGER){
@@ -1566,6 +1584,7 @@ async function showQuiz(id){
  let qs=null,offline=false;
  if(navigator.onLine){try{qs=await publicRpc('academy_get_lesson_questions',{p_lesson_id:id});await saveOfflineQuestionBanks([{lesson_id:String(id),questions:qs,synced_at:new Date().toISOString()}])}catch(e){console.warn('Using offline practice questions:',e.message)}}
  if(!Array.isArray(qs)){qs=await readOfflineQuestionBank(id);offline=true}
+ if(Array.isArray(qs))qs=normalizeOfflineQuestionBank(qs);
  if(!Array.isArray(qs)){pageShell('بنك الأسئلة غير متاح',l.title_en,'<div class="notice">لم يتم تنزيل بنك أسئلة هذه المحاضرة على هذا الجهاز بعد. اتصل بالإنترنت وافتح الأكاديمية مرة واحدة لتنزيل المحتوى.</div><button class="secondary" onclick="showLesson(\''+esc(id)+'\')">العودة إلى المحاضرة</button>');return}
  pageShell('بنك أسئلة: '+l.title_en,`عدد الأسئلة: ${qs.length}${offline?' · نسخة محفوظة دون اتصال':''}`,`
   <div class="content-card">
