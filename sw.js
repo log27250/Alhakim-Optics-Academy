@@ -1,5 +1,5 @@
 /* HAKIM OPTICS ACADEMY — lightweight offline-first application shell */
-const CACHE_NAME='alhakim-academy-v47-offline-banner-compact-2026-12-07';
+const CACHE_NAME='alhakim-academy-v48-offline-question-dedup-2026-12-07';
 const MEDIA_CACHE='alhakim-academy-media-v1';
 const COMPLETE_KEY='./__offline_install_complete__';
 const CORE=[
