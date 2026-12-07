@@ -91,8 +91,9 @@ function normalizeQuestionOptions(options){
  if(!Array.isArray(options))return [];
  const seen=new Map(),clean=[];
  for(const option of options){
-  const raw=String(typeof option==='string'||typeof option==='number'?option:(option?.text??option?.option_en??option?.label??option?.value??'')).normalize('NFC').trim();
-  const key=raw.toLocaleLowerCase().replace(/\\s+/g,' ');
+  const candidates=typeof option==='string'||typeof option==='number'?[option]:[option?.text,option?.option_en,option?.label,option?.value];
+  const raw=String(candidates.find(value=>value!==undefined&&value!==null&&String(value).trim()!=='')??'');
+  const key=raw.normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/gu,'').replace(/\s+/gu,' ').trim().toLowerCase();
   if(!key){clean.push(option);continue}
   const previousIndex=seen.get(key);
   if(previousIndex!==undefined){
