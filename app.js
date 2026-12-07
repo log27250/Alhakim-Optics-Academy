@@ -1278,7 +1278,16 @@ function initLectureAudio(){
    if(index>=sentences.length){active=false;paint('اكتملت المحاضرة');if(progress)progress.style.width='100%';return}
    speechSynthesis.cancel();
    const utterance=new SpeechSynthesisUtterance(sentences[index]);utterance.lang=lang==='ar'?'ar':'en';utterance.rate=rate;utterance.pitch=1;utterance.volume=1;
-   const voices=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith(lang==='ar'?'ar':'en'));const voice=voices.find(v=>/natural|neural|google|microsoft/i.test(v.name))||voices.find(v=>v.default)||voices[0];if(voice)utterance.voice=voice;
+   const languagePrefix=lang==='ar'?'ar':'en';
+   const matchingVoices=speechSynthesis.getVoices().filter(v=>String(v.lang||'').toLowerCase().startsWith(languagePrefix));
+   const localVoices=matchingVoices.filter(v=>v.localService===true);
+   if(!localVoices.length){
+    active=false;
+    paint(lang==='ar'?'لا يوجد صوت عربي محلي. نزّل حزمة العربية للعمل دون إنترنت من إعدادات تحويل النص إلى كلام في الهاتف.':'لا يوجد صوت إنجليزي محلي. نزّل حزمة الإنجليزية للعمل دون إنترنت من إعدادات تحويل النص إلى كلام في الهاتف.');
+    return;
+   }
+   const voice=localVoices.find(v=>v.default)||localVoices[0];
+   utterance.voice=voice;
    utterance.onstart=()=>paint('جاري التشغيل');
    utterance.onend=()=>{if(!active)return;index++;if(index<sentences.length)speak();else{active=false;paint('اكتملت المحاضرة');if(progress)progress.style.width='100%'}};
    utterance.onerror=e=>{if(e.error!=='canceled'&&e.error!=='interrupted'){active=false;paint('تعذر تشغيل الصوت')}};
