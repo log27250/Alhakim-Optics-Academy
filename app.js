@@ -449,6 +449,8 @@ async function loadHomepageSettings(){
   }catch(e){console.info('Homepage settings unavailable; using last offline copy:',e.message)}
   try{HOME_COURSES=await rest('courses','select=id,title_en,title_ar,description_en,price,currency,is_published&is_published=eq.true&order=created_at.desc')}catch(e){HOME_COURSES=[]}
  }else HOME_COURSES=[];
+ // Refresh portal anchors after cloud/offline settings have hydrated, so saved URLs become clickable.
+ renderPortalSocialLinks();
 }
 function homeImage(url,alt,cls=''){const src=localizeOfflineMediaUrl(url);return src?'<img class="'+cls+'" src="'+esc(src)+'" alt="'+esc(alt)+'" loading="eager" onerror="this.style.display=\'none\'">':''}
 function founderImage(url,name){const src=url||'./assets/founder-photo.jpg';return '<img class="founder-photo" src="'+esc(src)+'" data-founder-photo alt="'+esc(name||'المؤسس')+'" loading="eager" onerror="this.onerror=null;this.src=\'./assets/founder-photo.jpg\'">'}
