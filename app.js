@@ -445,7 +445,7 @@ async function loadHomepageSettings(){
  if(navigator.onLine){
   try{
    const rows=await rest('academy_homepage_settings','select=settings&id=eq.1');
-   if(rows?.[0]?.settings){HOME_SETTINGS={...HOME_DEFAULTS,...rows[0].settings};if(HOME_SETTINGS.logo_url==='./assets/alhakim-logo.png')HOME_SETTINGS.logo_url='./alhakim-logo.png';if(HOME_SETTINGS.academy_card_image_url==='./assets/alhakim-logo.png')HOME_SETTINGS.academy_card_image_url='./alhakim-logo.png';await saveOfflineHomepageSettings(HOME_SETTINGS)}
+   if(rows?.[0]?.settings){const cloudSettings=rows[0].settings;const cachedSocialLinks={...(HOME_SETTINGS.social_links||{})};const cloudSocialLinks=cloudSettings.social_links||{};const mergedSocialLinks={};for(const channel of SOCIAL_CHANNELS){mergedSocialLinks[channel.key]=normalizeSocialLink(cloudSocialLinks[channel.key])||normalizeSocialLink(cachedSocialLinks[channel.key])}HOME_SETTINGS={...HOME_DEFAULTS,...cloudSettings,social_links:mergedSocialLinks};if(HOME_SETTINGS.logo_url==='./assets/alhakim-logo.png')HOME_SETTINGS.logo_url='./alhakim-logo.png';if(HOME_SETTINGS.academy_card_image_url==='./assets/alhakim-logo.png')HOME_SETTINGS.academy_card_image_url='./alhakim-logo.png';await saveOfflineHomepageSettings(HOME_SETTINGS)}
   }catch(e){console.info('Homepage settings unavailable; using last offline copy:',e.message)}
   try{HOME_COURSES=await rest('courses','select=id,title_en,title_ar,description_en,price,currency,is_published&is_published=eq.true&order=created_at.desc')}catch(e){HOME_COURSES=[]}
  }else HOME_COURSES=[];
@@ -2316,8 +2316,7 @@ async function deletePaymentMethod(id){if(!adminGuard()||!confirm('حذف وسي
 function connection(){const el=document.getElementById('connectionState');if(el)el.textContent=(navigator.onLine?'● متصل':'● دون اتصال')+' · '+(dataSource==='supabase'?'بيانات سحابية':'بيانات محلية')}
 try{const saved=localStorage.getItem('hakim_auth_session');if(saved)session=JSON.parse(saved)}catch(e){session=null}
 document.addEventListener('click',event=>{const account=event.target.closest('#accountBtn, .home-notices button[aria-label="حسابي"]');if(account){event.preventDefault();event.stopImmediatePropagation();showPage('accounts')}},true);
-// Social links must navigate from the original tap inside installed Android PWAs/WebViews.
-document.addEventListener('click',event=>{const link=event.target.closest('#portalSocialLinks a.portal-social-link[href]');if(!link)return;const href=normalizeSocialLink(link.getAttribute('href'));if(!href)return;event.preventDefault();event.stopImmediatePropagation();window.location.assign(href)},true);
+// Social channel anchors use their native target=_blank behavior; do not intercept external navigation.
 function setupPWAInstall(){
  const button=document.getElementById('installAppButton');if(!button)return;
  const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
