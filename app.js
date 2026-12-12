@@ -441,7 +441,7 @@ async function readOfflineHomepageSettings(){
 }
 async function loadHomepageSettings(){
  // Hydrate the last saved identity before trying the network, so the portal never starts with an empty founder profile offline.
- try{const saved=await readOfflineHomepageSettings();if(saved){HOME_SETTINGS={...HOME_DEFAULTS,...saved};if(HOME_SETTINGS.logo_url==='./assets/alhakim-logo.png')HOME_SETTINGS.logo_url='./alhakim-logo.png';if(HOME_SETTINGS.academy_card_image_url==='assets/alhakim-logo.png')HOME_SETTINGS.academy_card_image_url='./alhakim-logo.png';await saveOfflineHomepageSettings(HOME_SETTINGS)}renderPortalSocialLinks()}catch(e){console.info('Offline homepage identity unavailable:',e.message);renderPortalSocialLinks()}
+ try{const saved=await readOfflineHomepageSettings();if(saved){HOME_SETTINGS={...HOME_DEFAULTS,...saved};if(HOME_SETTINGS.logo_url==='./assets/alhakim-logo.png')HOME_SETTINGS.logo_url='./alhakim-logo.png';if(HOME_SETTINGS.academy_card_image_url==='./assets/alhakim-logo.png')HOME_SETTINGS.academy_card_image_url='./alhakim-logo.png';await saveOfflineHomepageSettings(HOME_SETTINGS)}renderPortalSocialLinks()}catch(e){console.info('Offline homepage identity unavailable:',e.message);renderPortalSocialLinks()}
  if(navigator.onLine){
   try{
    const rows=await rest('academy_homepage_settings','select=settings&id=eq.1');
