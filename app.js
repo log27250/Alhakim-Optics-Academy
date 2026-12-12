@@ -2267,7 +2267,27 @@ async function adminHomepageSettings(useDefaults=false){
  </form>`);
  const form=document.getElementById('homepageSettingsForm');
  const uploadMap=[['hs_logo_file','hs_logo'],['hs_founder_file','hs_founder_photo'],['hs_hero_file','hs_hero_image'],['hs_academy_file','hs_academy_image']];
- uploadMap.forEach(([fileId,urlId])=>{const input=document.getElementById(fileId);input?.addEventListener('change',async()=>{const file=input.files?.[0];if(!file)return;const msg=document.getElementById('hs_message');if(file.size>5*1024*1024){msg.textContent='حجم الصورة يجب ألا يتجاوز 5 ميجابايت.';input.value='';return}if(!['image/jpeg','image/png','image/webp'].includes(file.type)){msg.textContent='الصيغ المدعومة: JPG وPNG وWebP.';input.value='';return}msg.textContent='جارٍ رفع الصورة…';try{const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';const path=Date.now()+'-'+crypto.randomUUID()+'.'+ext;const res=await fetch(SUPABASE_URL+'/storage/v1/object/academy-homepage/'+path,{method:'POST',headers:{apikey:SUPABASE_ANON_JWT,Authorization:'Bearer '+session.access_token,'Content-Type':file.type,'x-upsert':'false'},body:file});const body=await res.json().catch(()=>({}));if(!res.ok)throw Error(body.message||body.error||'تعذر رفع الصورة');document.getElementById(urlId).value=SUPABASE_URL+'/storage/v1/object/public/academy-homepage/'+path;msg.textContent='تم رفع الصورة. اضغط حفظ ونشر لتطبيقها على الواجهة.'}catch(err){msg.textContent=err.message}})});
+ const setUploadStatus=(message)=>{const status=document.getElementById('hs_message');if(status)status.textContent=message};
+ uploadMap.forEach(([fileId,urlId])=>{
+  const input=document.getElementById(fileId);
+  if(!input)return;
+  input.addEventListener('change',async()=>{
+   const file=input.files?.[0];if(!file)return;
+   if(file.size>5*1024*1024){setUploadStatus('حجم الصورة يجب ألا يتجاوز 5 ميجابايت.');input.value='';return}
+   if(!['image/jpeg','image/png','image/webp'].includes(file.type)){setUploadStatus('الصيغ المدعومة: JPG وPNG وWebP.');input.value='';return}
+   setUploadStatus('جارٍ رفع الصورة…');
+   try{
+    const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+    const path=Date.now()+'-'+crypto.randomUUID()+'.'+ext;
+    const res=await fetch(SUPABASE_URL+'/storage/v1/object/academy-homepage/'+path,{method:'POST',headers:{apikey:SUPABASE_ANON_JWT,Authorization:'Bearer '+session.access_token,'Content-Type':file.type,'x-upsert':'false'},body:file});
+    const body=await res.json().catch(()=>({}));
+    if(!res.ok)throw Error(body.message||body.error||'تعذر رفع الصورة');
+    const urlInput=document.getElementById(urlId);
+    if(urlInput)urlInput.value=SUPABASE_URL+'/storage/v1/object/public/academy-homepage/'+path;
+    setUploadStatus('تم رفع الصورة. اضغط حفظ ونشر لتطبيقها على الواجهة.');
+   }catch(err){setUploadStatus(err.message||'تعذر رفع الصورة.')}
+  });
+ });
  const read=()=>{
   let articles,links,featured;
   try{featured=JSON.parse(document.getElementById('hs_featured_courses').value);if(!Array.isArray(featured))throw Error('معرفات الدورات يجب أن تكون قائمة JSON')}catch(e){throw Error('صيغة الدورات المميزة غير صحيحة: '+e.message)}
