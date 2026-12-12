@@ -1,5 +1,5 @@
 /* HAKIM OPTICS ACADEMY — lightweight offline-first application shell */
-const CACHE_NAME='alhakim-academy-v68-safe-dom-guard-2026-12-12';
+const CACHE_NAME='alhakim-academy-v69-official-logo-2026-12-13';
 const MEDIA_CACHE='alhakim-academy-media-v1';
 const COMPLETE_KEY='./__offline_install_complete__';
 // These three files are the minimum needed to display and operate the portal offline.
@@ -41,7 +41,6 @@ self.addEventListener('install',event=>{
 self.addEventListener('activate',event=>{
  event.waitUntil((async()=>{
   const cache=await caches.open(CACHE_NAME);
-  // CORE assets were cached successfully during install; media remains on-demand.
   const keys=await caches.keys();
   const PRESERVED_CACHES=new Set([CACHE_NAME,MEDIA_CACHE,'alhakim-academy-reference-text-v2']);
   await Promise.all(keys.filter(key=>key.startsWith('alhakim-academy-')&&!PRESERVED_CACHES.has(key)).map(key=>caches.delete(key)));
@@ -67,8 +66,6 @@ self.addEventListener('fetch',event=>{
   const mediaCache=await caches.open(MEDIA_CACHE);
   const offlineMedia=await mediaCache.match(event.request);
   if(offlineMedia)return offlineMedia;
-  // Cache-first app shell: once installed, reopening the app does not redownload
-  // index, JavaScript, CSS, manifest, or JSON assets on every visit.
   const navigation=event.request.mode==='navigate';
   const appShell=navigation||/\.(?:html?|js|css|json|webmanifest)$/i.test(url.pathname);
   if(appShell){
