@@ -1,9 +1,16 @@
 /* HAKIM OPTICS ACADEMY — lightweight offline-first application shell */
-const CACHE_NAME='alhakim-academy-v63-social-native-links-2026-12-12';
+const CACHE_NAME='alhakim-academy-v64-offline-portal-shell-2026-12-12';
 const MEDIA_CACHE='alhakim-academy-media-v1';
 const COMPLETE_KEY='./__offline_install_complete__';
-const CORE=[
- './','./index.html','./styles.css','./styles.css?v=social-channels-20261212-01','./app.js','./app.js?v=social-channels-20261212-13','./clinical-skills.js','./clinical-cases.js',
+// These three files are the minimum needed to display and operate the portal offline.
+const CORE_REQUIRED=[
+ './index.html',
+ './styles.css?v=social-channels-20261212-01',
+ './app.js?v=social-channels-20261212-13'
+];
+// Optional assets must never prevent the application shell from being installed.
+const CORE_OPTIONAL=[
+ './','./styles.css','./app.js','./clinical-skills.js','./clinical-cases.js',
  './offline-assets.json','./manifest.webmanifest','./offline.html','./assets/academy-hero.svg',
  './icon-192.png','./icon-512.png','./alhakim-logo.png','./assets/founder-photo.jpg'
 ];
@@ -24,9 +31,10 @@ async function fetchAndCache(cache,path){
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{
   const cache=await caches.open(CACHE_NAME);
-  // Cache only the lightweight application shell. Do not bulk-download the 692-image
-  // library or every PDF during installation; media is cached on demand.
-  for(const path of CORE)await fetchAndCache(cache,path);
+  // Install the portal shell first. An optional image, icon, or helper script
+  // failing must not cancel offline access to the login portal.
+  for(const path of CORE_REQUIRED)await fetchAndCache(cache,path);
+  await Promise.allSettled(CORE_OPTIONAL.map(path=>fetchAndCache(cache,path)));
   await self.skipWaiting();
  })());
 });
