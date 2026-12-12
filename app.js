@@ -419,7 +419,7 @@ return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+paths[ke
 function renderPortalSocialLinks(){const host=document.getElementById('portalSocialLinks');if(!host)return;const links=HOME_SETTINGS?.social_links||{};host.innerHTML=SOCIAL_CHANNELS.map(c=>{const href=normalizeSocialLink(links[c.key]);return href?'<a class="portal-social-link portal-social-'+c.key+'" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer" aria-label="'+c.title+'" title="'+c.title+'">'+socialChannelIcon(c.key)+'</a>':'<span class="portal-social-link portal-social-'+c.key+' is-unconfigured" aria-label="'+c.title+' — أضف الرابط من إعدادات القنوات" title="'+c.title+' — أضف الرابط من إعدادات القنوات">'+socialChannelIcon(c.key)+'</span>'}).join('');host.hidden=false}
 function applyWelcomePortalSettings(){
  const s={...HOME_DEFAULTS,...HOME_SETTINGS};
- const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=String(value??'')};
+ const set=(id,value)=>{const el=document.getElementById(id);if(!el)return;const text=String(value??'');if(el instanceof HTMLInputElement||el instanceof HTMLTextAreaElement||el instanceof HTMLSelectElement)el.value=text;else el.textContent=text};
  renderPortalSocialLinks();
  const portalVisual=document.querySelector('#welcomeOverlay .portal-visual');
  const bannerSource=s.hero_image_url||'./assets/academy-hero.svg';
