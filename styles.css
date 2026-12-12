@@ -716,3 +716,6 @@ body.academy-language-en .portal-social-links{justify-content:flex-start}
 #welcomeOverlay #portalSocialLinks{position:relative!important;z-index:50!important;pointer-events:auto!important;isolation:isolate}
 #welcomeOverlay #portalSocialLinks a.portal-social-link{position:relative!important;z-index:51!important;pointer-events:auto!important;cursor:pointer!important;touch-action:manipulation!important}
 #welcomeOverlay #portalSocialLinks a.portal-social-link svg{pointer-events:none!important}
+
+/* Use the exact admin-selected hero banner in both the entry portal and academy home. */
+#welcomeOverlay .portal-visual.has-banner:before{background:linear-gradient(135deg,rgba(5,25,49,.12),rgba(5,25,49,.34));box-shadow:inset 0 0 0 8px #ffffff88,0 22px 45px #092b5533}
