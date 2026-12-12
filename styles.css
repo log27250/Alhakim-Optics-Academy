@@ -701,3 +701,13 @@ body.academy-language-en .portal-benefits article{text-align:left}
  body.home-screen .academy-home-approved .home-shortcuts-approved b{font-size:18px!important;white-space:normal!important;text-align:center!important}
 }
 @media(max-width:390px){body.home-screen .academy-home-approved .home-shortcuts-approved button{min-height:148px!important}body.home-screen .academy-home-approved .home-shortcuts-approved b{font-size:16px!important}}
+
+/* Social channel shortcuts on the public portal */
+.portal-social-links{display:flex;align-items:center;justify-content:flex-start;gap:12px;flex-wrap:wrap;margin:2px 0 20px;direction:ltr}
+.portal-social-links[hidden]{display:none!important}
+.portal-social-link{width:42px;height:42px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #d5e0e4;border-radius:50%;background:#fff;color:#274b60;text-decoration:none;transition:transform .18s ease,background .18s ease,color .18s ease,border-color .18s ease;box-shadow:0 3px 10px #10263e0d}
+.portal-social-link:hover,.portal-social-link:focus-visible{transform:translateY(-3px);background:#102b43;color:#fff;border-color:#102b43;outline:2px solid #9bd6df;outline-offset:2px}
+.portal-social-link svg{width:21px;height:21px;display:block;fill:currentColor}
+.portal-social-facebook{color:#1877f2}.portal-social-whatsapp{color:#159b63}.portal-social-youtube{color:#e62117}.portal-social-telegram{color:#229ed9}.portal-social-x{color:#111}.portal-social-instagram{color:#c13584}
+@media(max-width:720px){.portal-social-links{justify-content:center;gap:10px;margin:0 0 18px}.portal-social-link{width:40px;height:40px}}
+body.academy-language-en .portal-social-links{justify-content:flex-start}
