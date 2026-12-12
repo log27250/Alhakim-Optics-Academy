@@ -21,6 +21,7 @@ const HOME_DEFAULTS={
   {title:'دور تقويم البصر في التعليم',image:'https://images.unsplash.com/photo-1584982751601-97dcc096659c?auto=format&fit=crop&w=500&q=80',description:'أهمية الرؤية الوظيفية في التعلم.'}
  ],
  featured_course_ids:[],
+ social_links:{facebook:'',whatsapp:'',youtube:'',telegram:'',x:'',instagram:''},
  quick_links:[
   {label:'الأقسام',icon:'▤',page:'departments',visible:true},
   {label:'المهارات',icon:'🩺',page:'clinical-hub',visible:true},
@@ -405,9 +406,21 @@ async function refreshAcademyContent(){const button=document.getElementById('ref
 function departmentName(code){return DB.departments.find(d=>d.code===code)?.name_en||code||'General'}
 function homeButton(){return `<button class="home-return" onclick="renderHome()" aria-label="العودة للواجهة الرئيسية">⌂ <span>العودة للواجهة الرئيسية</span></button>`}
 function pageShell(title,desc,body){rememberAcademyView();pushAcademyHistory();main.innerHTML=`<div class="academy-page-nav"><button type="button" class="home-return" onclick="goBackAcademy()" aria-label="الرجوع إلى الصفحة السابقة">← <span>رجوع</span></button>${homeButton()}</div><div class="section-heading"><div><span class="eyebrow">ALHAKIM OPTICS ACADEMY</span><h2>${esc(title)}</h2><p>${esc(desc||'')}</p></div></div>${body}`;window.scrollTo({top:0,behavior:'smooth'})}
+const SOCIAL_CHANNELS=[{key:'facebook',label:'Facebook',title:'Facebook'},{key:'whatsapp',label:'WhatsApp',title:'WhatsApp'},{key:'youtube',label:'YouTube',title:'YouTube'},{key:'telegram',label:'Telegram',title:'Telegram'},{key:'x',label:'X',title:'X'},{key:'instagram',label:'Instagram',title:'Instagram'}];
+function normalizeSocialLink(value){const raw=String(value||'').trim();if(!raw)return '';try{const url=new URL(raw);if(!['https:','http:'].includes(url.protocol)||!url.hostname.includes('.'))return '';return url.href}catch(_){return ''}}
+function socialChannelIcon(key){const paths={
+facebook:'<path d="M13.2 21v-8h2.7l.4-3.1h-3.1V8c0-.9.3-1.5 1.6-1.5h1.7V3.7c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2H7v3.1h2.8v8z"/>',
+whatsapp:'<path d="M12 3a8.7 8.7 0 0 0-7.5 13.1L3.3 21l5-1.3A8.8 8.8 0 1 0 12 3zm0 15.8a7 7 0 0 1-3.5-.9l-.3-.2-2.9.8.8-2.8-.2-.3A7 7 0 1 1 12 18.8zm3.9-5.2c-.2-.1-1.4-.7-1.6-.8s-.4-.1-.5.1-.6.8-.8.9-.3.2-.5.1a6.4 6.4 0 0 1-1.9-1.2 7.2 7.2 0 0 1-1.3-1.6c-.1-.2 0-.3.1-.4l.4-.5.2-.4c.1-.2 0-.3 0-.4l-.7-1.7c-.2-.4-.4-.4-.5-.4h-.5c-.2 0-.4.1-.6.3s-.8.8-.8 1.9.8 2.2.9 2.3a9 9 0 0 0 3.5 3.1c.5.2.9.4 1.2.5.5.1.9.1 1.3.1.4-.1 1.4-.6 1.6-1.1s.2-1 .1-1.1-.2-.2-.4-.3z"/>',
+youtube:'<path d="M21.6 7.2a2.7 2.7 0 0 0-1.9-1.9C18 4.8 12 4.8 12 4.8s-6 0-7.7.5a2.7 2.7 0 0 0-1.9 1.9A28 28 0 0 0 2 12a28 28 0 0 0 .4 4.8 2.7 2.7 0 0 0 1.9 1.9c1.7.5 7.7.5 7.7.5s6 0 7.7-.5a2.7 2.7 0 0 0 1.9-1.9A28 28 0 0 0 22 12a28 28 0 0 0-.4-4.8zM10 15.2V8.8l5.5 3.2z"/>',
+telegram:'<path d="m21.8 4.2-3.3 15.5c-.2 1.1-.8 1.3-1.7.8l-4.7-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.4-4.8 8.8-8c.4-.4-.1-.6-.6-.2L6.5 13.8 1.9 12.4c-1-.3-1-1 .2-1.5L20 3.8c.9-.3 2 .2 1.8.4z"/>',
+x:'<path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3L12 14.8 5.7 22H2.5l7.3-8.4L1.8 2h6.5l4.5 6.7zm-1.1 18h1.7L7.3 3.9H5.5z"/>',
+instagram:'<rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="4.1" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="17.7" cy="6.6" r="1.2"/>'};
+return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+paths[key]+'</svg>'}
+function renderPortalSocialLinks(){const host=document.getElementById('portalSocialLinks');if(!host)return;const links=HOME_SETTINGS?.social_links||{};host.innerHTML=SOCIAL_CHANNELS.filter(c=>normalizeSocialLink(links[c.key])).map(c=>'<a class="portal-social-link portal-social-'+c.key+'" href="'+esc(normalizeSocialLink(links[c.key]))+'" target="_blank" rel="noopener noreferrer" aria-label="'+c.title+'" title="'+c.title+'">'+socialChannelIcon(c.key)+'</a>').join('');host.hidden=!host.children.length}
 function applyWelcomePortalSettings(){
  const s={...HOME_DEFAULTS,...HOME_SETTINGS};
  const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=String(value??'')};
+ renderPortalSocialLinks();
  set('portalFounderName',s.founder_name);
  set('portalFounderTitle',s.founder_title);
  const portalPhoto=document.getElementById('portalFounderPhoto');
@@ -1766,6 +1779,7 @@ async function renderAdmin(){
  <div class="admin-grid">
   <button class="quick-card" onclick="adminReferences()"><b>إدارة المكتبة العلمية</b><small>إضافة وتعديل الكتب والأبحاث والدراسات والأوراق العلمية وربطها بالمحاضرات.</small></button>\n  <button class="quick-card" onclick="adminReferenceUploadSettings()"><b>إعدادات المكتبة ورفع المراجع من الهاتف</b><small>رفع ملفات PDF متعددة مباشرة من الهاتف وإضافتها إلى المكتبة.</small></button>
   <button class="quick-card" onclick="adminHomepageSettings()"><b>إدارة الواجهة الرئيسية</b><small>الشعار، الصور، بيانات المؤسس، النصوص، الألوان والاختصارات.</small></button>
+  <button class="quick-card" onclick="adminSocialChannelsSettings()"><b>إعدادات قنوات التواصل الاجتماعي</b><small>حفظ روابط Facebook وWhatsApp وYouTube وTelegram وX وInstagram التي تظهر في بوابة الدخول.</small></button>
   <button class="quick-card" onclick="adminCourses()"><b>إدارة الدورات</b><small>عرض الدورات المنشورة ومراجعة بياناتها.</small></button>
   <button class="quick-card" onclick="adminSubscriptions()"><b>إدارة الاشتراكات</b><small>متابعة اشتراكات الطلاب وحالاتها.</small></button><button class="quick-card" onclick="adminPaymentMethods()"><b>إعدادات وسائل الدفع</b><small>إضافة وتعديل وإيقاف وسائل الدفع وحساباتها.</small></button>
   <button class="quick-card" onclick="adminStudentPerformance()"><b>لوحة أداء الطلاب — Student Performance Dashboard</b><small>متابعة إنجازات الطلاب ونتائج الاختبارات والنشاط التعليمي على مستوى الأكاديمية.</small></button>
@@ -2232,6 +2246,28 @@ async function adminHomepageSettings(useDefaults=false){
  document.getElementById('hs_preview').onclick=()=>{try{HOME_SETTINGS=read();applyWelcomePortalSettings();renderHome()}catch(e){document.getElementById('hs_message').textContent=e.message}};
  document.getElementById('hs_reset').onclick=()=>{if(!confirm('استعادة التصميم الافتراضي؟ لن يتم الحفظ إلا بعد الضغط على حفظ ونشر.'))return;HOME_SETTINGS={...HOME_DEFAULTS};adminHomepageSettings(true)};
  form.onsubmit=async e=>{e.preventDefault();const msg=document.getElementById('hs_message');msg.textContent='جارٍ حفظ الإعدادات…';try{const settings=read();const r=await fetch(`${SUPABASE_URL}/rest/v1/academy_homepage_settings`,{method:'POST',headers:{...authHeaders(),Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({id:1,settings,updated_by:session.user.id,updated_at:new Date().toISOString()})});const body=await r.json().catch(()=>[]);if(!r.ok)throw Error(body.message||body.details||'تعذر حفظ الإعدادات');HOME_SETTINGS=settings;await saveOfflineHomepageSettings(settings);applyWelcomePortalSettings();renderHome();msg.textContent='تم حفظ ونشر إعدادات الواجهة بنجاح، وحُفظت هوية المؤسس محلياً للعمل دون إنترنت.';}catch(err){msg.textContent=err.message}};
+}
+function adminSocialChannelsSettings(){
+ if(!adminGuard())return;
+ const links={...(HOME_DEFAULTS.social_links||{}),...(HOME_SETTINGS.social_links||{})};
+ const fields=SOCIAL_CHANNELS.map(c=>'<label>'+c.label+'<input type="url" id="social_'+c.key+'" value="'+esc(links[c.key]||'')+'" placeholder="https://..."></label>').join('');
+ pageShell('إعدادات قنوات التواصل الاجتماعي','أدخل رابط كل قناة. القنوات التي تترك رابطها فارغاً لن تظهر في بوابة الدخول.',`
+ <form id="socialChannelsForm" class="content-card homepage-admin-form">
+  <div class="admin-actions"><button type="button" class="secondary" onclick="renderAdmin()">العودة إلى لوحة الإدارة</button></div>
+  <h3>روابط قنوات الأكاديمية</h3><p class="muted">تظهر الأيقونات أسفل أزرار إنشاء الحساب وتسجيل الدخول في البوابة الرئيسية. عند الضغط تفتح القناة مباشرة في صفحة جديدة.</p>
+  ${fields}
+  <div class="homepage-admin-actions"><button type="submit" class="primary">حفظ ونشر روابط القنوات</button></div>
+  <p id="socialChannelsMessage" class="form-message" role="status" aria-live="polite"></p>
+ </form>`);
+ document.getElementById('socialChannelsForm').onsubmit=async event=>{
+  event.preventDefault();const msg=document.getElementById('socialChannelsMessage');msg.textContent='جارٍ حفظ روابط القنوات…';
+  try{const social_links={};for(const c of SOCIAL_CHANNELS){const raw=document.getElementById('social_'+c.key).value.trim();if(raw&&!normalizeSocialLink(raw))throw Error('تحقق من رابط '+c.label+'؛ يجب أن يبدأ بـ https:// أو http://');social_links[c.key]=normalizeSocialLink(raw)}
+   const settings={...HOME_DEFAULTS,...HOME_SETTINGS,social_links};
+   const response=await fetch(`${SUPABASE_URL}/rest/v1/academy_homepage_settings`,{method:'POST',headers:{...authHeaders(),Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({id:1,settings,updated_by:session.user.id,updated_at:new Date().toISOString()})});
+   const body=await response.json().catch(()=>[]);if(!response.ok)throw Error(body.message||body.details||'تعذر حفظ روابط القنوات');
+   HOME_SETTINGS=settings;await saveOfflineHomepageSettings(settings);renderPortalSocialLinks();msg.textContent='تم حفظ ونشر روابط القنوات بنجاح.';
+  }catch(error){msg.textContent=error.message||'تعذر حفظ الروابط.'}
+ };
 }
 function adminQuestionForm(){if(!adminGuard())return;pageShell('إضافة سؤال للامتحان','أدخل سؤالاً موثقاً وحدد أربعة خيارات والإجابة الصحيحة.',`<form id="questionForm" class="content-card"><label>القسم<select id="qDept">${DB.departments.map(d=>`<option value="${esc(d.code)}">${esc(d.code)} — ${esc(d.name_en)}</option>`).join('')}</select></label><label>نص السؤال<textarea id="qStem" required></textarea></label>${[0,1,2,3].map(i=>`<label>الخيار ${i+1}<input id="qOpt${i}" required></label>`).join('')}<label>رمز الإجابة الصحيحة<select id="qCorrect"><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select></label><label>التفسير العلمي<textarea id="qExplain"></textarea></label><label>المستوى<select id="qDifficulty"><option>basic</option><option selected>intermediate</option><option>advanced</option></select></label><button class="primary">حفظ السؤال</button><p id="qMsg" class="form-message"></p></form>`);document.getElementById('questionForm').onsubmit=async e=>{e.preventDefault();const options=['A','B','C','D'].map((v,i)=>({value:v,label:document.getElementById('qOpt'+i).value.trim()}));try{const r=await fetch(`${SUPABASE_URL}/rest/v1/academy_exam_questions`,{method:'POST',headers:{...authHeaders(),Prefer:'return=representation'},body:JSON.stringify({department_code:document.getElementById('qDept').value,question_text:document.getElementById('qStem').value.trim(),options,correct_option:document.getElementById('qCorrect').value,explanation:document.getElementById('qExplain').value.trim(),difficulty:document.getElementById('qDifficulty').value,is_active:true})});if(!r.ok){const b=await r.json();throw Error(b.message||'تعذر حفظ السؤال')}document.getElementById('qMsg').textContent='تم حفظ السؤال.';e.target.reset()}catch(err){document.getElementById('qMsg').textContent=err.message}}}
 async function adminCertificates(){
