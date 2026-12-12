@@ -421,6 +421,16 @@ function applyWelcomePortalSettings(){
  const s={...HOME_DEFAULTS,...HOME_SETTINGS};
  const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=String(value??'')};
  renderPortalSocialLinks();
+ const portalVisual=document.querySelector('#welcomeOverlay .portal-visual');
+ const bannerSource=s.hero_image_url||'./assets/academy-hero.svg';
+ if(portalVisual){
+  const resolved=academyOfflineMediaUrl(bannerSource);
+  portalVisual.classList.toggle('has-banner',!!resolved);
+  portalVisual.style.backgroundImage=resolved?'linear-gradient(135deg,rgba(5,25,49,.12),rgba(5,25,49,.28)),url("'+String(resolved).replace(/"/g,'%22')+'")':'';
+  portalVisual.style.backgroundSize='cover';
+  portalVisual.style.backgroundPosition='center';
+ }
+ if(navigator.onLine&&s.hero_image_url)cacheHomepageBannerImage(s.hero_image_url).catch(error=>console.info('Homepage banner offline cache deferred:',error.message));
  set('portalFounderName',s.founder_name);
  set('portalFounderTitle',s.founder_title);
  const portalPhoto=document.getElementById('portalFounderPhoto');
@@ -440,6 +450,7 @@ async function readOfflineHomepageSettings(){
  try{return await new Promise((resolve,reject)=>{const req=db.transaction('academy_meta','readonly').objectStore('academy_meta').get('homepage_settings');req.onsuccess=()=>resolve(req.result?.value?.settings||req.result?.value||null);req.onerror=()=>reject(req.error)})}finally{db.close()}
 }
 async function loadHomepageSettings(){
+ await loadOfflineMediaMap();
  // Hydrate the last saved identity before trying the network, so the portal never starts with an empty founder profile offline.
  try{const saved=await readOfflineHomepageSettings();if(saved){HOME_SETTINGS={...HOME_DEFAULTS,...saved};if(HOME_SETTINGS.logo_url==='./assets/alhakim-logo.png')HOME_SETTINGS.logo_url='./alhakim-logo.png';if(HOME_SETTINGS.academy_card_image_url==='./assets/alhakim-logo.png')HOME_SETTINGS.academy_card_image_url='./alhakim-logo.png';await saveOfflineHomepageSettings(HOME_SETTINGS)}renderPortalSocialLinks()}catch(e){console.info('Offline homepage identity unavailable:',e.message);renderPortalSocialLinks()}
  if(navigator.onLine){
@@ -483,7 +494,7 @@ function renderHome(){
    ${quick.map((x,i)=>`<button type="button" onclick="showPage('${esc(x.page)}')"><span class="shortcut-number">${i+1}</span><span class="shortcut-icon">${esc(x.icon||'▣')}</span><b>${esc(x.page==='library'?'المكتبة':x.label)}</b></button>`).join('')}
   </nav>
   <section class="home-hero-banner home-hero-approved">
-   ${homeImage('./assets/academy-hero.svg','رحلة تعليمية في علوم البصريات','home-hero-photo')}
+   ${homeImage(s.hero_image_url||'./assets/academy-hero.svg','رحلة تعليمية في علوم البصريات','home-hero-photo')}
    <div class="home-hero-overlay"><h1>${esc(s.welcome_title)}</h1><p>${esc(s.welcome_subtitle)}</p><button type="button" onclick="showPage('departments')">ابدأ رحلتك التعليمية الآن ←</button></div>
   </section>
   <section class="home-featured-courses" ${s.show_courses===false?'hidden':''}><div class="home-section-heading"><h2>الدورات المميزة</h2><button onclick="showPage('courses')">عرض الكل ←</button></div><div class="home-course-cards">${((s.featured_course_ids||[]).length?(s.featured_course_ids.map(id=>(HOME_COURSES||[]).find(c=>String(c.id)===String(id))).filter(Boolean)):(HOME_COURSES||[]).slice(0,3)).slice(0,3).map((c,i)=>`<article class="home-course-card"><div class="course-thumb course-thumb-${i+1}">${i===0?'🎓':i===1?'👁':'📚'}</div><small>دورات أكاديمية الحكيم</small><b>${esc(c.title_ar||c.title_en)}</b><p>${esc(c.description_en||'برنامج تدريبي متخصص في علوم البصريات.')}</p><button onclick="showCourse('${esc(c.id)}')">تفاصيل الدورة</button></article>`).join('')||'<div class="home-course-empty">الدورات التدريبية المميزة ستظهر هنا بعد نشرها من الإدارة.</div>'}</div></section>
@@ -828,6 +839,25 @@ async function cacheLessonImagesOffline(lesson){
   });
  }finally{db.close()}
  return {cached,failed,total:urls.size,complete:failed===0};
+}
+async function cacheHomepageBannerImage(raw){
+ if(!navigator.onLine||!raw||!window.caches||!window.indexedDB)return {cached:false,skipped:true};
+ await loadOfflineMediaMap();
+ let source;
+ try{const url=new URL(String(raw).trim(),location.href);if(!/^https?:$/.test(url.protocol))return {cached:false,skipped:true};if(url.protocol==='http:')url.protocol='https:';source=url.href}catch(_){return {cached:false,skipped:true}}
+ const local=new URL('./__offline_media__/'+offlineMediaHash(source),location.href).href;
+ const cache=await caches.open(OFFLINE_MEDIA_CACHE);
+ if(!await cache.match(local)){
+  let response;
+  try{response=await fetch(source,{mode:'cors',credentials:'omit'})}
+  catch(_){response=await fetch(source,{mode:'no-cors',credentials:'omit'})}
+  if(response.type!=='opaque'&&!response.ok)throw new Error('HTTP '+response.status);
+  await cache.put(local,response.clone());
+ }
+ offlineMediaMap.set(source,local);
+ const db=await openOfflineDB();
+ try{await new Promise((resolve,reject)=>{const tx=db.transaction('media_map','readwrite');tx.objectStore('media_map').put({source_url:source,local_url:local,cached_at:new Date().toISOString()});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}finally{db.close()}
+ return {cached:true,local_url:local};
 }
 function localizeOfflineMediaUrl(raw){return academyOfflineMediaUrl(raw)}
 function localizeOfflineMediaMarkup(markup){
