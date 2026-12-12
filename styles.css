@@ -711,3 +711,8 @@ body.academy-language-en .portal-benefits article{text-align:left}
 .portal-social-facebook{color:#1877f2}.portal-social-whatsapp{color:#159b63}.portal-social-youtube{color:#e62117}.portal-social-telegram{color:#229ed9}.portal-social-x{color:#111}.portal-social-instagram{color:#c13584}
 @media(max-width:720px){.portal-social-links{justify-content:center;gap:10px;margin:0 0 18px}.portal-social-link{width:40px;height:40px}}
 body.academy-language-en .portal-social-links{justify-content:flex-start}
+
+/* Ensure portal social links receive taps above decorative portal layers. */
+#welcomeOverlay #portalSocialLinks{position:relative!important;z-index:50!important;pointer-events:auto!important;isolation:isolate}
+#welcomeOverlay #portalSocialLinks a.portal-social-link{position:relative!important;z-index:51!important;pointer-events:auto!important;cursor:pointer!important;touch-action:manipulation!important}
+#welcomeOverlay #portalSocialLinks a.portal-social-link svg{pointer-events:none!important}
