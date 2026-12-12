@@ -2316,6 +2316,8 @@ async function deletePaymentMethod(id){if(!adminGuard()||!confirm('حذف وسي
 function connection(){const el=document.getElementById('connectionState');if(el)el.textContent=(navigator.onLine?'● متصل':'● دون اتصال')+' · '+(dataSource==='supabase'?'بيانات سحابية':'بيانات محلية')}
 try{const saved=localStorage.getItem('hakim_auth_session');if(saved)session=JSON.parse(saved)}catch(e){session=null}
 document.addEventListener('click',event=>{const account=event.target.closest('#accountBtn, .home-notices button[aria-label="حسابي"]');if(account){event.preventDefault();event.stopImmediatePropagation();showPage('accounts')}},true);
+// Social links must navigate from the original tap inside installed Android PWAs/WebViews.
+document.addEventListener('click',event=>{const link=event.target.closest('#portalSocialLinks a.portal-social-link[href]');if(!link)return;const href=normalizeSocialLink(link.getAttribute('href'));if(!href)return;event.preventDefault();event.stopImmediatePropagation();window.location.assign(href)},true);
 function setupPWAInstall(){
  const button=document.getElementById('installAppButton');if(!button)return;
  const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
