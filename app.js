@@ -540,7 +540,7 @@ function renderOpticsAI(){
    const answer=document.createElement('article');answer.className='hakim-ai-message is-ai';const label=document.createElement('small');label.textContent='HAKIM OPTICS AI';const body=document.createElement('div');body.textContent=String(data.answer||'');answer.append(label,body);
    if(Array.isArray(data.sources)&&data.sources.length){const box=document.createElement('div');box.className='hakim-ai-sources';const title=document.createElement('b');title.textContent='مصادر من الأكاديمية';box.appendChild(title);data.sources.forEach(source=>{const item=document.createElement('span');item.textContent=(source.code?source.code+' — ':'')+String(source.title||'مصدر أكاديمي');box.appendChild(item)});answer.appendChild(box)}
    chat.appendChild(answer);status.textContent='تم استلام الإجابة.';chat.scrollTop=chat.scrollHeight;
-   if(window.speechSynthesis){const utterance=new SpeechSynthesisUtterance(String(data.answer||''));utterance.lang=/[\u0600-\u06FF]/.test(data.answer||'')?'ar':'en-US';window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance)}
+   // Automatic speech is disabled; use the answer speaker button when desired.
   }catch(error){pending.remove();status.textContent=error.message||'تعذر إكمال الطلب.';const err=document.createElement('p');err.className='hakim-ai-error';err.textContent=status.textContent;chat.appendChild(err);chat.scrollTop=chat.scrollHeight}
   finally{input.disabled=false;send.disabled=false;input.focus()}
  });
@@ -2685,6 +2685,28 @@ academyLanguageObserver.observe(document.body,{subtree:true,childList:true,chara
 setAcademyLanguage(academyLanguage);
 
 
+/* User-controlled answer narration: never starts unless the speaker button is pressed. */
+function hakimAiSpeakAnswer(button){
+ const article=button.closest('.hakim-ai-message');
+ const text=article?.querySelector('div')?.textContent?.trim();
+ if(!text||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
+ if(button.dataset.playing==='true'){
+  window.speechSynthesis.cancel();
+  button.dataset.playing='false';
+  button.textContent='🔊 استمع للإجابة';
+  return;
+ }
+ window.speechSynthesis.cancel();
+ document.querySelectorAll('[data-ai-speak][data-playing="true"]').forEach(b=>{b.dataset.playing='false';b.textContent='🔊 استمع للإجابة'});
+ const utterance=new SpeechSynthesisUtterance(text);
+ utterance.lang=/[\u0600-\u06FF]/.test(text)?'ar':'en-US';
+ utterance.onend=()=>{button.dataset.playing='false';button.textContent='🔊 استمع للإجابة'};
+ utterance.onerror=()=>{button.dataset.playing='false';button.textContent='🔊 استمع للإجابة'};
+ button.dataset.playing='true';
+ button.textContent='■ إيقاف القراءة';
+ window.speechSynthesis.speak(utterance);
+}
+
 /* Persistent per-account HAKIM OPTICS AI history */
 let hakimAiConversationId=null;
 let hakimAiConversationList=[];
@@ -2728,10 +2750,11 @@ async function hakimAiRemoveEntry(id){
 }
 window.renderOpticsAI=function(){
  if(!session||!session.access_token){pageShell('HAKIM OPTICS AI','مساعد أكاديمي متخصص في علوم البصريات.','<div class="content-card"><p>يرجى تسجيل الدخول لاستخدام المساعد.</p><button class="primary" onclick="showPage(\'accounts\')">تسجيل الدخول</button></div>');return;}
- const messages=hakimAiHistory.map(function(m){return '<article class="hakim-ai-message '+(m.role==='user'?'is-user':'is-ai')+'"><small>'+(m.role==='user'?'أنت':'HAKIM OPTICS AI')+'</small><div>'+esc(m.text).replace(/\\n/g,'<br>')+'</div></article>';}).join('');
+ const messages=hakimAiHistory.map(function(m){return '<article class="hakim-ai-message '+(m.role==='user'?'is-user':'is-ai')+'"><small>'+(m.role==='user'?'أنت':'HAKIM OPTICS AI')+'</small><div>'+esc(m.text).replace(/\\n/g,'<br>')+'</div>'+(m.role==='user'?'':'<button type="button" class="hakim-ai-speak-button" data-ai-speak>🔊 استمع للإجابة</button>')+'</article>';}).join('');
  const shell='<section class="hakim-ai-workspace" dir="rtl"><aside class="hakim-ai-sidebar"><button type="button" class="hakim-ai-new" id="hakimAiNew">＋ محادثة جديدة</button><b class="hakim-ai-history-title">المحادثات السابقة</b><div id="hakimAiHistoryList" class="hakim-ai-history-list">جارٍ تحميل المحادثات…</div><button class="hakim-ai-back" onclick="showPage(\'home\')">العودة للأكاديمية</button></aside><section class="hakim-ai-shell"><header class="hakim-ai-header"><span class="hakim-ai-mark">✦</span><div><b>HAKIM OPTICS AI</b><small>مساعد أكاديمي متخصص في البصريات</small></div><button type="button" class="secondary" id="hakimAiClear">محادثة جديدة</button></header><div class="hakim-ai-notice">إجابات تعليمية في علوم البصريات، وليست تشخيصاً طبياً.</div><div class="hakim-ai-chat" id="hakimAiChat" aria-live="polite">'+(messages||'<div class="hakim-ai-empty"><span>✦</span><b>مرحباً بك في مساعد الأكاديمية</b><p>اكتب سؤالك أو استخدم السؤال الصوتي.</p></div>')+'</div><form class="hakim-ai-form" id="hakimAiForm"><textarea id="hakimAiInput" rows="3" maxlength="5000" placeholder="اكتب سؤالك العلمي هنا…" required></textarea><div class="hakim-ai-form-bottom"><small id="hakimAiStatus">تُحفظ المحادثات في حسابك.</small><div class="hakim-ai-actions"><button class="secondary" id="hakimAiVoice" type="button">🎙 سؤال صوتي</button><button class="primary" id="hakimAiSend" type="submit">إرسال ←</button></div></div></form></section></section>';
  pageShell('HAKIM OPTICS AI','مساعد أكاديمي متخصص في علوم البصريات.',shell);
  const chat=document.getElementById('hakimAiChat'),form=document.getElementById('hakimAiForm'),input=document.getElementById('hakimAiInput'),send=document.getElementById('hakimAiSend'),status=document.getElementById('hakimAiStatus'),list=document.getElementById('hakimAiHistoryList');
+ chat.addEventListener('click',function(e){const button=e.target.closest('[data-ai-speak]');if(button)hakimAiSpeakAnswer(button);});
  function drawList(){
   list.innerHTML=hakimAiConversationList.map(function(c){return '<div class="hakim-ai-history-row '+(c.id===hakimAiConversationId?'active':'')+'"><button class="hakim-ai-history-open" data-ai-open="'+esc(c.id)+'">'+esc(c.title)+'</button><button class="hakim-ai-history-delete" data-ai-delete="'+esc(c.id)+'" aria-label="حذف">×</button></div>';}).join('')||'<p class="hakim-ai-history-empty">لا توجد محادثات سابقة.</p>';
  }
@@ -2754,7 +2777,7 @@ window.renderOpticsAI=function(){
   try{
    hakimAiHistory.push({role:'user',text:message});
    await hakimAiSaveEntry('user',message);drawList();
-   chat.innerHTML=hakimAiHistory.map(function(m){return '<article class="hakim-ai-message '+(m.role==='user'?'is-user':'is-ai')+'"><small>'+(m.role==='user'?'أنت':'HAKIM OPTICS AI')+'</small><div>'+esc(m.text).replace(/\\n/g,'<br>')+'</div></article>';}).join('');
+   chat.innerHTML=hakimAiHistory.map(function(m){return '<article class="hakim-ai-message '+(m.role==='user'?'is-user':'is-ai')+'"><small>'+(m.role==='user'?'أنت':'HAKIM OPTICS AI')+'</small><div>'+esc(m.text).replace(/\\n/g,'<br>')+'</div>'+(m.role==='user'?'':'<button type="button" class="hakim-ai-speak-button" data-ai-speak>🔊 استمع للإجابة</button>')+'</article>';}).join('');
    status.textContent='جارٍ إعداد الإجابة…';
    const pending=document.createElement('div');pending.className='hakim-ai-pending';pending.textContent='يفكر المساعد…';chat.appendChild(pending);
    const response=await fetch('https://upmluemrhkadcffcsuzt.supabase.co/functions/v1/hakim-optics-ai',{method:'POST',headers:{apikey:SUPABASE_ANON_JWT,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({message:message,history:hakimAiHistory.slice(-9,-1)})});
@@ -2766,7 +2789,7 @@ window.renderOpticsAI=function(){
    const last=chat.lastElementChild;
    if(last&&Array.isArray(data.sources)&&data.sources.length){const box=document.createElement('div');box.className='hakim-ai-sources';box.textContent='مصادر من الأكاديمية: '+data.sources.map(function(s){return (s.code?s.code+' — ':'')+(s.title||'مصدر أكاديمي');}).join('، ');last.appendChild(box);}
    status.textContent='تم حفظ السؤال والإجابة في سجل حسابك.';drawList();chat.scrollTop=chat.scrollHeight;
-   if(window.speechSynthesis){const utter=new SpeechSynthesisUtterance(answer);utter.lang=/[\\u0600-\\u06FF]/.test(answer)?'ar':'en-US';window.speechSynthesis.cancel();window.speechSynthesis.speak(utter);}
+   // Automatic speech is disabled; use the answer speaker button when desired.
   }catch(err){status.textContent=err.message||'تعذر إكمال الطلب.';const note=document.createElement('p');note.className='hakim-ai-error';note.textContent=status.textContent;chat.appendChild(note);}
   finally{input.disabled=false;send.disabled=false;input.focus();}
  });
