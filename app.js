@@ -511,35 +511,19 @@ function deptCard(d,i){return `<article class="dept-card" onclick="showDepartmen
 let hakimAiHistory=[];
 function renderOpticsAI(){
  if(!session?.access_token)return pageShell('HAKIM OPTICS AI','مساعد أكاديمي متخصص في علوم البصريات.',`<div class="content-card"><p>يرجى تسجيل الدخول بحساب الأكاديمية لاستخدام المساعد.</p><button class="primary" type="button" onclick="showPage('accounts')">تسجيل الدخول</button></div>`);
- const ownerSetupMarkup=isAdmin()?'<section class="content-card" id="hakimAiOwnerSetup" dir="rtl"><h3>إعداد مفتاح Gemini — للمالك فقط</h3><p>أدخل المفتاح هنا ليُرسل مباشرة إلى الخادم عبر اتصال مشفر ويُحفظ داخل Supabase Vault. لن يُحفظ في الهاتف أو GitHub.</p><form id="hakimAiKeyForm"><input id="hakimAiGeminiKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="الصق مفتاح Gemini هنا" required><button class="primary" id="hakimAiKeySave" type="submit">حفظ المفتاح بأمان</button></form><small id="hakimAiKeyStatus">جارٍ التحقق من إعداد الخدمة...</small></section>':'';
+ const ownerSetupMarkup="";
  const historyMarkup=hakimAiHistory.map(m=>'<article class="hakim-ai-message '+(m.role==='user'?'is-user':'is-ai')+'"><small>'+(m.role==='user'?'أنت':'HAKIM OPTICS AI')+'</small><div>'+esc(m.text).replace(/\\n/g,'<br>')+'</div></article>').join('');
  pageShell('HAKIM OPTICS AI','اسأل عن Optometry وVision Science وعلوم البصريات السريرية.',`
  <section class="hakim-ai-shell" dir="rtl">
   <header class="hakim-ai-header"><span class="hakim-ai-mark">✦</span><div><b>HAKIM OPTICS AI</b><small>مساعد أكاديمي متخصص في البصريات فقط</small></div><button type="button" class="secondary" id="hakimAiClear">محادثة جديدة</button></header>
   <div class="hakim-ai-notice">يعتمد أولاً على المحاضرات والمراجع المنشورة المتاحة لحسابك. الإجابات تعليمية ولا تُعد تشخيصاً طبياً.</div>
-   ${ownerSetupMarkup}
   <div class="hakim-ai-chat" id="hakimAiChat" aria-live="polite">${historyMarkup||'<div class="hakim-ai-empty"><span>✦</span><b>مرحباً بك في مساعد الأكاديمية</b><p>اكتب سؤالك في أحد مجالات البصريات، وسأبحث عن المواد المطابقة في الأكاديمية.</p></div>'}</div>
-  <form class="hakim-ai-form" id="hakimAiForm"><textarea id="hakimAiInput" rows="3" maxlength="5000" placeholder="اكتب سؤالك العلمي هنا..." required></textarea><div class="hakim-ai-form-bottom"><small id="hakimAiStatus">متصل عند توفر الإنترنت</small><button class="primary" id="hakimAiSend" type="submit">إرسال السؤال ←</button></div></form>
+  <form class="hakim-ai-form" id="hakimAiForm"><textarea id="hakimAiInput" rows="3" maxlength="5000" placeholder="اكتب سؤالك العلمي هنا..." required></textarea><div class="hakim-ai-form-bottom"><small id="hakimAiStatus">متصل عند توفر الإنترنت</small><div class="hakim-ai-actions"><button class="secondary" id="hakimAiVoice" type="button">🎙 سؤال صوتي</button><button class="primary" id="hakimAiSend" type="submit">إرسال ←</button></div></div></form>
  </section>`);
  const chat=document.getElementById('hakimAiChat'),form=document.getElementById('hakimAiForm'),input=document.getElementById('hakimAiInput'),send=document.getElementById('hakimAiSend'),status=document.getElementById('hakimAiStatus');
- const keyForm=document.getElementById('hakimAiKeyForm'),keyInput=document.getElementById('hakimAiGeminiKey'),keySave=document.getElementById('hakimAiKeySave'),keyStatus=document.getElementById('hakimAiKeyStatus');
- if(keyForm&&keyInput&&keySave&&keyStatus){
-  fetch('https://upmluemrhkadcffcsuzt.supabase.co/functions/v1/hakim-optics-ai',{method:'POST',headers:{apikey:SUPABASE_ANON_JWT,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action:'status'})})
-   .then(async r=>({ok:r.ok,data:await r.json().catch(()=>({}))}))
-   .then(x=>{keyStatus.textContent=x.ok?(x.data.configured?'مفتاح Gemini محفوظ ومتاح للخدمة.':'لم يتم حفظ مفتاح Gemini بعد.'):'تعذر التحقق من حالة المفتاح؛ تأكد من الدخول بحساب المالك.'})
-   .catch(()=>{keyStatus.textContent='تعذر الاتصال للتحقق من حالة الإعداد.'});
-  keyForm.addEventListener('submit',async event=>{
-   event.preventDefault();const secret=keyInput.value.trim();if(!secret)return;
-   keyInput.disabled=true;keySave.disabled=true;keyStatus.textContent='جارٍ إرسال المفتاح إلى التخزين المشفر...';
-   try{
-    const response=await fetch('https://upmluemrhkadcffcsuzt.supabase.co/functions/v1/hakim-optics-ai',{method:'POST',headers:{apikey:SUPABASE_ANON_JWT,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action:'configure',geminiKey:secret})});
-    const data=await response.json().catch(()=>({}));
-    if(!response.ok)throw Error(data.message||'تعذر حفظ المفتاح. تحقق من صلاحية حساب المالك وصيغة المفتاح.');
-    keyInput.value='';keyStatus.textContent='تم حفظ المفتاح داخل Supabase Vault بنجاح. يمكنك الآن تجربة المساعد.';
-   }catch(error){keyStatus.textContent=error.message||'تعذر إكمال عملية الحفظ.'}
-   finally{keyInput.disabled=false;keySave.disabled=false}
-  });
- }
+ const voiceBtn=document.getElementById('hakimAiVoice');
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(voiceBtn){if(!SpeechRecognition){voiceBtn.disabled=true;voiceBtn.title='الإملاء الصوتي غير مدعوم في هذا المتصفح';}else{voiceBtn.addEventListener('click',()=>{const rec=new SpeechRecognition();rec.lang=/[a-z]/i.test(input.value)?'en-US':'ar-SA';rec.interimResults=false;rec.maxAlternatives=1;voiceBtn.disabled=true;status.textContent='استمع الآن… تحدث بوضوح.';rec.onresult=e=>{input.value=(input.value+' '+e.results[0][0].transcript).trim();status.textContent='تم تحويل الصوت إلى نص؛ راجعه ثم أرسل السؤال.';input.focus()};rec.onerror=()=>{status.textContent='تعذر التقاط الصوت. تحقق من إذن الميكروفون.'};rec.onend=()=>{voiceBtn.disabled=false};rec.start()})}}
  document.getElementById('hakimAiClear')?.addEventListener('click',()=>{hakimAiHistory=[];renderOpticsAI()});
  form?.addEventListener('submit',async event=>{
   event.preventDefault();const message=input.value.trim();if(!message)return;
@@ -556,6 +540,7 @@ function renderOpticsAI(){
    const answer=document.createElement('article');answer.className='hakim-ai-message is-ai';const label=document.createElement('small');label.textContent='HAKIM OPTICS AI';const body=document.createElement('div');body.textContent=String(data.answer||'');answer.append(label,body);
    if(Array.isArray(data.sources)&&data.sources.length){const box=document.createElement('div');box.className='hakim-ai-sources';const title=document.createElement('b');title.textContent='مصادر من الأكاديمية';box.appendChild(title);data.sources.forEach(source=>{const item=document.createElement('span');item.textContent=(source.code?source.code+' — ':'')+String(source.title||'مصدر أكاديمي');box.appendChild(item)});answer.appendChild(box)}
    chat.appendChild(answer);status.textContent='تم استلام الإجابة.';chat.scrollTop=chat.scrollHeight;
+   if(window.speechSynthesis){const utterance=new SpeechSynthesisUtterance(String(data.answer||''));utterance.lang=/[\u0600-\u06FF]/.test(data.answer||'')?'ar':'en-US';window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance)}
   }catch(error){pending.remove();status.textContent=error.message||'تعذر إكمال الطلب.';const err=document.createElement('p');err.className='hakim-ai-error';err.textContent=status.textContent;chat.appendChild(err);chat.scrollTop=chat.scrollHeight}
   finally{input.disabled=false;send.disabled=false;input.focus()}
  });
@@ -566,6 +551,7 @@ function showPage(page){document.body.classList.remove('home-screen');document.q
  if(page==='lessons')pageShell('المحاضرات','جميع المحاضرات المنشورة في الأقسام العلمية.',`<div class="content-card">${lessonList(DB.lessons,false)}</div>`);
 
  if(page==='ai')renderOpticsAI();
+ if(page==='admin-gemini')adminGeminiSettings();
  if(page==='clinical-hub'&&typeof renderClinicalHub==='function')renderClinicalHub();
  if(page==='clinical-cases'&&typeof renderClinicalCases==='function')renderClinicalCases();
  if(page==='permanent')pageShell('بنك الأسئلة','اختر المحاضرة لعرض أسئلتها المنشورة من قاعدة البيانات.',`<div class="notice">الأسئلة المعروضة هي الأسئلة المنشورة المرتبطة بكل محاضرة. الإجابة والتفسير يظهران بعد اختيارك.</div><div class="content-card">${lessonList(DB.lessons,true)}</div>`);
@@ -1867,6 +1853,7 @@ async function renderAdmin(){
  <div class="admin-grid">
   <button class="quick-card" onclick="adminReferences()"><b>إدارة المكتبة العلمية</b><small>إضافة وتعديل الكتب والأبحاث والدراسات والأوراق العلمية وربطها بالمحاضرات.</small></button>\n  <button class="quick-card" onclick="adminReferenceUploadSettings()"><b>إعدادات المكتبة ورفع المراجع من الهاتف</b><small>رفع ملفات PDF متعددة مباشرة من الهاتف وإضافتها إلى المكتبة.</small></button>
   <button class="quick-card" onclick="adminHomepageSettings()"><b>إدارة الواجهة الرئيسية</b><small>الشعار، الصور، بيانات المؤسس، النصوص، الألوان والاختصارات.</small></button>
+  <button class="quick-card" onclick="adminGeminiSettings()"><b>إعدادات Gemini وHAKIM OPTICS AI</b><small>إعداد مفتاح المالك مرة واحدة وضبط أداء المساعد.</small></button>
   <button class="quick-card" onclick="adminSocialChannelsSettings()"><b>إعدادات قنوات التواصل الاجتماعي</b><small>حفظ روابط Facebook وWhatsApp وYouTube وTelegram وX وInstagram التي تظهر في بوابة الدخول.</small></button>
   <button class="quick-card" onclick="adminCourses()"><b>إدارة الدورات</b><small>عرض الدورات المنشورة ومراجعة بياناتها.</small></button>
   <button class="quick-card" onclick="adminSubscriptions()"><b>إدارة الاشتراكات</b><small>متابعة اشتراكات الطلاب وحالاتها.</small></button><button class="quick-card" onclick="adminPaymentMethods()"><b>إعدادات وسائل الدفع</b><small>إضافة وتعديل وإيقاف وسائل الدفع وحساباتها.</small></button>
@@ -2355,6 +2342,27 @@ async function adminHomepageSettings(useDefaults=false){
  document.getElementById('hs_reset').onclick=()=>{if(!confirm('استعادة التصميم الافتراضي؟ لن يتم الحفظ إلا بعد الضغط على حفظ ونشر.'))return;HOME_SETTINGS={...HOME_DEFAULTS};adminHomepageSettings(true)};
  form.onsubmit=async e=>{e.preventDefault();const msg=document.getElementById('hs_message');msg.textContent='جارٍ حفظ الإعدادات…';try{const settings=read();const r=await fetch(`${SUPABASE_URL}/rest/v1/academy_homepage_settings`,{method:'POST',headers:{...authHeaders(),Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({id:1,settings,updated_by:session.user.id,updated_at:new Date().toISOString()})});const body=await r.json().catch(()=>[]);if(!r.ok)throw Error(body.message||body.details||'تعذر حفظ الإعدادات');HOME_SETTINGS=settings;await saveOfflineHomepageSettings(settings);applyWelcomePortalSettings();renderHome();msg.textContent='تم حفظ ونشر إعدادات الواجهة بنجاح، وحُفظت هوية المؤسس محلياً للعمل دون إنترنت.';}catch(err){msg.textContent=err.message}};
 }
+function adminGeminiSettings(){
+ if(!adminGuard())return;
+ pageShell('إعدادات Gemini','إعداد مركزي للمساعد. مفتاح Gemini يُدخل مرة واحدة بواسطة المالك فقط ويُحفظ في Supabase Vault.',`
+ <div class="content-card gemini-admin-settings" dir="rtl">
+  <div class="admin-actions"><button type="button" class="secondary" onclick="renderAdmin()">العودة إلى لوحة الإدارة</button></div>
+  <h3>مفتاح Gemini API — للمالك فقط</h3>
+  <p>أدخل المفتاح مرة واحدة. لا يظهر للطلاب ولا يُحفظ في ملفات الموقع أو الهاتف؛ يُرسل إلى الخادم ويُحفظ في التخزين المشفر.</p>
+  <form id="hakimAiKeyForm"><label>مفتاح Gemini<input id="hakimAiGeminiKey" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="الصق المفتاح هنا" required></label><button class="primary" id="hakimAiKeySave" type="submit">حفظ المفتاح بأمان</button></form>
+  <p id="hakimAiKeyStatus" class="form-message" role="status" aria-live="polite">جارٍ التحقق من حالة المفتاح…</p>
+  <hr><h3>إعدادات الأداء والمعرفة</h3>
+  <p><b>النموذج:</b> Gemini 3.5 Flash-Lite — مستوى التفكير Minimal للأسئلة المباشرة.</p>
+  <p><b>المعرفة:</b> محتوى الأكاديمية مع المعرفة العلمية العامة والمراجع الطبية المعروفة، مع توضيح حدود اليقين وعدم اختلاق المصادر.</p>
+  <p><b>الصوت:</b> سؤال صوتي وقراءة الإجابة حسب دعم المتصفح والجهاز.</p>
+  <p class="muted">زمن 8–10 ثوانٍ هدف تحسين وليس ضماناً؛ يتأثر بالشبكة وخدمة Google وحدود الاستخدام المجاني.</p>
+ </div>`);
+ const form=document.getElementById('hakimAiKeyForm'),input=document.getElementById('hakimAiGeminiKey'),save=document.getElementById('hakimAiKeySave'),status=document.getElementById('hakimAiKeyStatus');
+ const endpoint='https://upmluemrhkadcffcsuzt.supabase.co/functions/v1/hakim-optics-ai';
+ fetch(endpoint,{method:'POST',headers:{apikey:SUPABASE_ANON_JWT,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action:'status'})}).then(async r=>({ok:r.ok,data:await r.json().catch(()=>({}))})).then(x=>{status.textContent=x.ok?(x.data.configured?'مفتاح Gemini محفوظ بالفعل. لا تحتاج لإدخاله مرة أخرى.':'لم يُحفظ مفتاح بعد.'):'تعذر التحقق من حالة المفتاح.'}).catch(()=>{status.textContent='تعذر الاتصال بالخادم.'});
+ form?.addEventListener('submit',async e=>{e.preventDefault();const secret=input.value.trim();if(!secret)return;input.disabled=true;save.disabled=true;status.textContent='جارٍ الحفظ المشفر…';try{const r=await fetch(endpoint,{method:'POST',headers:{apikey:SUPABASE_ANON_JWT,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action:'configure',geminiKey:secret})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.message||'تعذر حفظ المفتاح');input.value='';status.textContent='تم حفظ المفتاح في Supabase Vault. لا تحتاج لإدخاله مرة أخرى.';}catch(err){status.textContent=err.message||'فشل حفظ المفتاح.'}finally{input.disabled=false;save.disabled=false}});
+}
+
 function adminSocialChannelsSettings(){
  if(!adminGuard())return;
  const links={...(HOME_DEFAULTS.social_links||{}),...(HOME_SETTINGS.social_links||{})};
