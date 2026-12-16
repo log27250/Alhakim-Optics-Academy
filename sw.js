@@ -1,5 +1,5 @@
 /* HAKIM OPTICS ACADEMY — lightweight offline-first application shell */
-const CACHE_NAME='alhakim-academy-v86-gemini-fullscreen-2026-12-16';
+const CACHE_NAME='alhakim-academy-v87-deferred-updates-2026-12-16';
 const MEDIA_CACHE='alhakim-academy-media-v1';
 const COMPLETE_KEY='./__offline_install_complete__';
 // These three files are the minimum needed to display and operate the portal offline.
@@ -35,7 +35,8 @@ self.addEventListener('install',event=>{
   // failing must not cancel offline access to the login portal.
   for(const path of CORE_REQUIRED)await fetchAndCache(cache,path);
   await Promise.allSettled(CORE_OPTIONAL.map(path=>fetchAndCache(cache,path)));
-  await self.skipWaiting();
+  // Keep the current application session stable. The new worker waits until
+  // all tabs using the previous worker are closed, then activates naturally.
  })());
 });
 self.addEventListener('activate',event=>{
@@ -44,7 +45,7 @@ self.addEventListener('activate',event=>{
   const keys=await caches.keys();
   const PRESERVED_CACHES=new Set([CACHE_NAME,MEDIA_CACHE,'alhakim-academy-reference-text-v2']);
   await Promise.all(keys.filter(key=>key.startsWith('alhakim-academy-')&&!PRESERVED_CACHES.has(key)).map(key=>caches.delete(key)));
-  await self.clients.claim();
+  // Do not take over already-open pages; apply this worker on the next launch.
  })());
 });
 async function networkFirst(request,cache){
