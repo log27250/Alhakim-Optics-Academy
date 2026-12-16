@@ -2732,13 +2732,29 @@ async function hakimAiSaveEntry(role,content){
   if(!row||!row.id)throw Error('لم يتم إنشاء المحادثة.');
   hakimAiConversationId=row.id;hakimAiConversationList.unshift(row);
  }
- await hakimAiHistoryRequest('hakim_ai_messages','POST',{conversation_id:hakimAiConversationId,user_id:session.user.id,role:role,content:String(content)},'return=minimal');
+ const saved=await hakimAiHistoryRequest('hakim_ai_messages?select=id,role,content,created_at','POST',{conversation_id:hakimAiConversationId,user_id:session.user.id,role:role,content:String(content)},'return=representation');
+ const row=Array.isArray(saved)?saved[0]:saved;
  await hakimAiHistoryRequest('hakim_ai_conversations?id=eq.'+encodeURIComponent(hakimAiConversationId),'PATCH',{updated_at:new Date().toISOString()},'return=minimal');
+ return row||null;
 }
 async function hakimAiLoadEntry(id){
  const rows=await hakimAiHistoryRequest('hakim_ai_messages?select=id,role,content,created_at&conversation_id=eq.'+encodeURIComponent(id)+'&order=created_at.asc&limit=500');
  hakimAiConversationId=id;
- hakimAiHistory=(Array.isArray(rows)?rows:[]).map(function(x){return {role:x.role,text:x.content};});
+ hakimAiHistory=(Array.isArray(rows)?rows:[]).map(function(x){return {id:x.id,role:x.role,text:x.content};});
+ renderOpticsAI();
+}
+async function hakimAiEditMessage(message,index){
+ const revised=prompt('تعديل الرسالة:',message.text);
+ if(revised===null)return;
+ const value=revised.trim();if(!value)return alert('لا يمكن حفظ رسالة فارغة.');
+ if(message.id)await hakimAiHistoryRequest('hakim_ai_messages?id=eq.'+encodeURIComponent(message.id),'PATCH',{content:value},'return=minimal');
+ hakimAiHistory[index]={...message,text:value};
+ renderOpticsAI();
+}
+async function hakimAiDeleteMessage(message,index){
+ if(!confirm('هل تريد حذف هذه الرسالة؟'))return;
+ if(message.id)await hakimAiHistoryRequest('hakim_ai_messages?id=eq.'+encodeURIComponent(message.id),'DELETE',null,'return=minimal');
+ hakimAiHistory.splice(index,1);
  renderOpticsAI();
 }
 async function hakimAiRemoveEntry(id){
@@ -2750,7 +2766,7 @@ async function hakimAiRemoveEntry(id){
 }
 window.renderOpticsAI=function(){
  if(!session||!session.access_token){pageShell('HAKIM OPTICS AI','مساعد أكاديمي متخصص في علوم البصريات.','<div class="content-card"><p>يرجى تسجيل الدخول لاستخدام المساعد.</p><button class="primary" onclick="showPage(\'accounts\')">تسجيل الدخول</button></div>');return;}
- const messages=hakimAiHistory.map(function(m){return '<article class="hakim-ai-message '+(m.role==='user'?'is-user':'is-ai')+'"><small>'+(m.role==='user'?'أنت':'HAKIM OPTICS AI')+'</small><div>'+esc(m.text).replace(/\\n/g,'<br>')+'</div>'+(m.role==='user'?'':'<button type="button" class="hakim-ai-speak-button" data-ai-speak>🔊 استمع للإجابة</button>')+'</article>';}).join('');
+ const messages=hakimAiHistory.map(function(m){return '<article class="hakim-ai-message '+(m.role==='user'?'is-user':'is-ai')+'" data-ai-message="'+i+'"><button type="button" class="hakim-ai-message-menu" data-ai-menu="'+i+'" aria-label="خيارات الرسالة">⋯</button><small>'+(m.role==='user'?'أنت':'HAKIM OPTICS AI')+'</small><div>'+esc(m.text).replace(/\\n/g,'<br>')+'</div><div class="hakim-ai-message-actions" data-ai-actions="'+i+'" hidden><button type="button" data-ai-edit="'+i+'">تعديل</button><button type="button" data-ai-delete-message="'+i+'">حذف</button><button type="button" data-ai-resend="'+i+'">إعادة إرسال</button></div>'+(m.role==='user'?'':'<button type="button" class="hakim-ai-speak-button" data-ai-speak>🔊 استمع للإجابة</button>')+'</article>';}).join('');
  const shell='<section class="hakim-ai-workspace" dir="rtl"><aside class="hakim-ai-history-drawer" id="hakimAiHistoryDrawer" aria-hidden="true"><div class="hakim-ai-drawer-head"><b>المحادثات السابقة</b><button type="button" id="hakimAiHistoryClose" aria-label="إغلاق">×</button></div><button type="button" class="hakim-ai-new" id="hakimAiNew">＋ محادثة جديدة</button><div id="hakimAiHistoryList" class="hakim-ai-history-list">جارٍ تحميل المحادثات…</div><button class="hakim-ai-back" onclick="showPage(\'home\')">العودة للأكاديمية</button></aside><button type="button" class="hakim-ai-drawer-backdrop" id="hakimAiHistoryBackdrop" aria-label="إغلاق المحادثات" hidden></button><section class="hakim-ai-shell"><header class="hakim-ai-header"><button type="button" class="hakim-ai-history-toggle" id="hakimAiHistoryToggle" aria-label="المحادثات السابقة" title="المحادثات السابقة">☰</button><span class="hakim-ai-mark">✦</span><div><b>HAKIM OPTICS AI</b><small>مساعد أكاديمي متخصص في البصريات</small></div><button type="button" class="secondary" id="hakimAiClear">＋ جديد</button></header><div class="hakim-ai-notice">إجابات تعليمية في علوم البصريات، وليست تشخيصاً طبياً.</div><div class="hakim-ai-chat" id="hakimAiChat" aria-live="polite">'+(messages||'<div class="hakim-ai-empty"><span>✦</span><b>مرحباً بك في مساعد الأكاديمية</b><p>اكتب سؤالك أو استخدم السؤال الصوتي.</p></div>')+'</div><form class="hakim-ai-form" id="hakimAiForm"><textarea id="hakimAiInput" rows="3" maxlength="5000" placeholder="اكتب سؤالك العلمي هنا…" required></textarea><div class="hakim-ai-form-bottom"><small id="hakimAiStatus">تُحفظ المحادثات في حسابك.</small><div class="hakim-ai-actions"><button class="secondary" id="hakimAiVoice" type="button">🎙 سؤال صوتي</button><button class="primary" id="hakimAiSend" type="submit">إرسال ←</button></div></div></form></section></section>';
  pageShell('HAKIM OPTICS AI','مساعد أكاديمي متخصص في علوم البصريات.',shell);
  const chat=document.getElementById('hakimAiChat'),form=document.getElementById('hakimAiForm'),input=document.getElementById('hakimAiInput'),send=document.getElementById('hakimAiSend'),status=document.getElementById('hakimAiStatus'),list=document.getElementById('hakimAiHistoryList');
@@ -2759,7 +2775,22 @@ window.renderOpticsAI=function(){
  document.getElementById('hakimAiHistoryToggle').addEventListener('click',()=>toggleHistory());
  document.getElementById('hakimAiHistoryClose').addEventListener('click',()=>toggleHistory(false));
  backdrop.addEventListener('click',()=>toggleHistory(false));
- chat.addEventListener('click',function(e){const button=e.target.closest('[data-ai-speak]');if(button)hakimAiSpeakAnswer(button);});
+ chat.addEventListener('click',async function(e){
+  const speak=e.target.closest('[data-ai-speak]');if(speak){hakimAiSpeakAnswer(speak);return;}
+  const menu=e.target.closest('[data-ai-menu]');
+  if(menu){const index=Number(menu.dataset.aiMenu),actions=chat.querySelector('[data-ai-actions="'+index+'"]');if(actions)actions.hidden=!actions.hidden;return;}
+  const edit=e.target.closest('[data-ai-edit]'),del=e.target.closest('[data-ai-delete-message]'),resend=e.target.closest('[data-ai-resend]');
+  try{
+   if(edit){const i=Number(edit.dataset.aiEdit);await hakimAiEditMessage(hakimAiHistory[i],i);return;}
+   if(del){const i=Number(del.dataset.aiDeleteMessage);await hakimAiDeleteMessage(hakimAiHistory[i],i);return;}
+   if(resend){
+    const i=Number(resend.dataset.aiResend),m=hakimAiHistory[i];
+    const question=m?.role==='user'?m.text:(hakimAiHistory.slice(0,i).reverse().find(x=>x.role==='user')?.text||'');
+    if(!question){status.textContent='لا يوجد سؤال مرتبط لإعادة إرساله.';return;}
+    input.value=question;form.requestSubmit();return;
+   }
+  }catch(error){status.textContent=error.message||'تعذر تنفيذ الإجراء.';}
+ });
  function drawList(){
   list.innerHTML=hakimAiConversationList.map(function(c){return '<div class="hakim-ai-history-row '+(c.id===hakimAiConversationId?'active':'')+'"><button class="hakim-ai-history-open" data-ai-open="'+esc(c.id)+'">'+esc(c.title)+'</button><button class="hakim-ai-history-delete" data-ai-delete="'+esc(c.id)+'" aria-label="حذف">×</button></div>';}).join('')||'<p class="hakim-ai-history-empty">لا توجد محادثات سابقة.</p>';
  }
@@ -2781,21 +2812,22 @@ window.renderOpticsAI=function(){
   input.disabled=true;send.disabled=true;input.value='';
   try{
    hakimAiHistory.push({role:'user',text:message});
-   await hakimAiSaveEntry('user',message);drawList();
-   chat.innerHTML=hakimAiHistory.map(function(m){return '<article class="hakim-ai-message '+(m.role==='user'?'is-user':'is-ai')+'"><small>'+(m.role==='user'?'أنت':'HAKIM OPTICS AI')+'</small><div>'+esc(m.text).replace(/\\n/g,'<br>')+'</div>'+(m.role==='user'?'':'<button type="button" class="hakim-ai-speak-button" data-ai-speak>🔊 استمع للإجابة</button>')+'</article>';}).join('');
+   try{const savedUser=await hakimAiSaveEntry('user',message);if(savedUser?.id)hakimAiHistory[hakimAiHistory.length-1].id=savedUser.id;drawList();}catch(saveError){status.textContent='تعذر حفظ السؤال في السجل، لكن سنحاول إرسال السؤال الآن.';console.warn('AI user message history save failed:',saveError);}
+   chat.innerHTML=hakimAiHistory.map(function(m){return '<article class="hakim-ai-message '+(m.role==='user'?'is-user':'is-ai')+'" data-ai-message="'+i+'"><button type="button" class="hakim-ai-message-menu" data-ai-menu="'+i+'" aria-label="خيارات الرسالة">⋯</button><small>'+(m.role==='user'?'أنت':'HAKIM OPTICS AI')+'</small><div>'+esc(m.text).replace(/\\n/g,'<br>')+'</div><div class="hakim-ai-message-actions" data-ai-actions="'+i+'" hidden><button type="button" data-ai-edit="'+i+'">تعديل</button><button type="button" data-ai-delete-message="'+i+'">حذف</button><button type="button" data-ai-resend="'+i+'">إعادة إرسال</button></div>'+(m.role==='user'?'':'<button type="button" class="hakim-ai-speak-button" data-ai-speak>🔊 استمع للإجابة</button>')+'</article>';}).join('');
    status.textContent='جارٍ إعداد الإجابة…';
    const pending=document.createElement('div');pending.className='hakim-ai-pending';pending.textContent='يفكر المساعد…';chat.appendChild(pending);
    const response=await fetch('https://upmluemrhkadcffcsuzt.supabase.co/functions/v1/hakim-optics-ai',{method:'POST',headers:{apikey:SUPABASE_ANON_JWT,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({message:message,history:hakimAiHistory.slice(-9,-1)})});
    const data=await response.json().catch(function(){return {};});pending.remove();
    if(!response.ok)throw Error(data.message||data.error||'تعذر الاتصال بالمساعد ('+response.status+').');
    const answer=String(data.answer||'لم يصل رد واضح.');
-   hakimAiHistory.push({role:'model',text:answer});await hakimAiSaveEntry('model',answer);
-   chat.innerHTML=hakimAiHistory.map(function(m){return '<article class="hakim-ai-message '+(m.role==='user'?'is-user':'is-ai')+'"><small>'+(m.role==='user'?'أنت':'HAKIM OPTICS AI')+'</small><div>'+esc(m.text).replace(/\\n/g,'<br>')+'</div>'+(m.role==='user'?'':'<button type="button" class="hakim-ai-speak-button" data-ai-speak>🔊 استمع للإجابة</button>')+'</article>';}).join('');
+   hakimAiHistory.push({role:'model',text:answer});
+   chat.innerHTML=hakimAiHistory.map(function(m){return '<article class="hakim-ai-message '+(m.role==='user'?'is-user':'is-ai')+'" data-ai-message="'+i+'"><button type="button" class="hakim-ai-message-menu" data-ai-menu="'+i+'" aria-label="خيارات الرسالة">⋯</button><small>'+(m.role==='user'?'أنت':'HAKIM OPTICS AI')+'</small><div>'+esc(m.text).replace(/\\n/g,'<br>')+'</div><div class="hakim-ai-message-actions" data-ai-actions="'+i+'" hidden><button type="button" data-ai-edit="'+i+'">تعديل</button><button type="button" data-ai-delete-message="'+i+'">حذف</button><button type="button" data-ai-resend="'+i+'">إعادة إرسال</button></div>'+(m.role==='user'?'':'<button type="button" class="hakim-ai-speak-button" data-ai-speak>🔊 استمع للإجابة</button>')+'</article>';}).join('');
    const last=chat.lastElementChild;
    if(last&&Array.isArray(data.sources)&&data.sources.length){const box=document.createElement('div');box.className='hakim-ai-sources';box.textContent='مصادر من الأكاديمية: '+data.sources.map(function(s){return (s.code?s.code+' — ':'')+(s.title||'مصدر أكاديمي');}).join('، ');last.appendChild(box);}
-   status.textContent='تم حفظ السؤال والإجابة في سجل حسابك.';drawList();chat.scrollTop=chat.scrollHeight;
+   try{const savedAnswer=await hakimAiSaveEntry('model',answer);if(savedAnswer?.id)hakimAiHistory[hakimAiHistory.length-1].id=savedAnswer.id;status.textContent='وصلت الإجابة وتم حفظ المحادثة.';drawList();}catch(saveError){status.textContent='ظهرت الإجابة، لكن تعذر حفظها في سجل المحادثة.';console.warn('AI answer history save failed:',saveError);}
+   chat.scrollTop=chat.scrollHeight;
    // Automatic speech is disabled; use the answer speaker button when desired.
-  }catch(err){status.textContent=err.message||'تعذر إكمال الطلب.';const note=document.createElement('p');note.className='hakim-ai-error';note.textContent=status.textContent;chat.appendChild(note);}
+  }catch(err){status.textContent=err.message||'تعذر إكمال الطلب.';const note=document.createElement('p');note.className='hakim-ai-error';note.textContent='تعذر الحصول على الإجابة: '+status.textContent;chat.appendChild(note);chat.scrollTop=chat.scrollHeight;}
   finally{input.disabled=false;send.disabled=false;input.focus();}
  });
 };
