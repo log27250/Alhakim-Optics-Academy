@@ -524,7 +524,7 @@ function renderOpticsAI(){
  const chat=document.getElementById('hakimAiChat'),form=document.getElementById('hakimAiForm'),input=document.getElementById('hakimAiInput'),send=document.getElementById('hakimAiSend'),status=document.getElementById('hakimAiStatus');
  const keyForm=document.getElementById('hakimAiKeyForm'),keyInput=document.getElementById('hakimAiGeminiKey'),keySave=document.getElementById('hakimAiKeySave'),keyStatus=document.getElementById('hakimAiKeyStatus');
  if(keyForm&&keyInput&&keySave&&keyStatus){
-  fetch('https://upmluemrhkadcffcsuzt.supabase.co/functions/v1/hakim-optics-ai',{method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action:'status'})})
+  fetch('https://upmluemrhkadcffcsuzt.supabase.co/functions/v1/hakim-optics-ai',{method:'POST',headers:{apikey:SUPABASE_ANON_JWT,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action:'status'})})
    .then(async r=>({ok:r.ok,data:await r.json().catch(()=>({}))}))
    .then(x=>{keyStatus.textContent=x.ok?(x.data.configured?'مفتاح Gemini محفوظ ومتاح للخدمة.':'لم يتم حفظ مفتاح Gemini بعد.'):'تعذر التحقق من حالة المفتاح؛ تأكد من الدخول بحساب المالك.'})
    .catch(()=>{keyStatus.textContent='تعذر الاتصال للتحقق من حالة الإعداد.'});
@@ -532,7 +532,7 @@ function renderOpticsAI(){
    event.preventDefault();const secret=keyInput.value.trim();if(!secret)return;
    keyInput.disabled=true;keySave.disabled=true;keyStatus.textContent='جارٍ إرسال المفتاح إلى التخزين المشفر...';
    try{
-    const response=await fetch('https://upmluemrhkadcffcsuzt.supabase.co/functions/v1/hakim-optics-ai',{method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action:'configure',geminiKey:secret})});
+    const response=await fetch('https://upmluemrhkadcffcsuzt.supabase.co/functions/v1/hakim-optics-ai',{method:'POST',headers:{apikey:SUPABASE_ANON_JWT,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action:'configure',geminiKey:secret})});
     const data=await response.json().catch(()=>({}));
     if(!response.ok)throw Error(data.message||'تعذر حفظ المفتاح. تحقق من صلاحية حساب المالك وصيغة المفتاح.');
     keyInput.value='';keyStatus.textContent='تم حفظ المفتاح داخل Supabase Vault بنجاح. يمكنك الآن تجربة المساعد.';
@@ -549,7 +549,7 @@ function renderOpticsAI(){
   input.value='';input.disabled=true;send.disabled=true;status.textContent='جارٍ البحث في مواد الأكاديمية وتجهيز الإجابة...';
   const pending=document.createElement('div');pending.className='hakim-ai-pending';pending.textContent='يفكر المساعد...';chat.appendChild(pending);chat.scrollTop=chat.scrollHeight;
   try{
-   const response=await fetch('https://upmluemrhkadcffcsuzt.supabase.co/functions/v1/hakim-optics-ai',{method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({message,history:hakimAiHistory.slice(-9,-1)})});
+   const response=await fetch('https://upmluemrhkadcffcsuzt.supabase.co/functions/v1/hakim-optics-ai',{method:'POST',headers:{apikey:SUPABASE_ANON_JWT,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({message,history:hakimAiHistory.slice(-9,-1)})});
    const data=await response.json().catch(()=>({}));pending.remove();
    if(!response.ok)throw Error(data.message||data.error||('تعذر الاتصال بالمساعد ('+response.status+').'));
    hakimAiHistory.push({role:'model',text:String(data.answer||'لم يصل رد واضح.')});if(hakimAiHistory.length>18)hakimAiHistory=hakimAiHistory.slice(-18);
