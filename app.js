@@ -481,8 +481,8 @@ function renderHome(){
  const quickSource=configuredLinks.filter(x=>x.page!=='clinical-hub');
  const departmentIndex=quickSource.findIndex(x=>x.page==='departments');
  quickSource.splice(departmentIndex>=0?departmentIndex+1:1,0,{...skillsDefault,...(configuredSkills||{}),visible:true});
- quickSource.push({label:'مساعد HAKIM AI',icon:'✦',page:'ai',visible:true});
- const quick=quickSource.filter(x=>x.visible!==false).slice(0,6);
+ const aiShortcut={label:'HAKIM OPTICS AI',icon:'✦',page:'ai',visible:true};
+ const quick=[...quickSource.filter(x=>x.visible!==false&&x.page!=='ai').slice(0,6),aiShortcut];
  main.innerHTML=`
  <div class="academy-home academy-home-approved">
   <section class="home-profile-card">
