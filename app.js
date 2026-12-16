@@ -2779,6 +2779,8 @@ window.renderOpticsAI=function(){
   const speak=e.target.closest('[data-ai-speak]');if(speak){hakimAiSpeakAnswer(speak);return;}
   const menu=e.target.closest('[data-ai-menu]');
   if(menu){const index=Number(menu.dataset.aiMenu),actions=chat.querySelector('[data-ai-actions="'+index+'"]');if(actions)actions.hidden=!actions.hidden;return;}
+  const article=e.target.closest('[data-ai-message]');
+  if(article&&!e.target.closest('[data-ai-actions], [data-ai-speak]')){const index=Number(article.dataset.aiMessage),actions=chat.querySelector('[data-ai-actions="'+index+'"]');if(actions)actions.hidden=!actions.hidden;return;}
   const edit=e.target.closest('[data-ai-edit]'),del=e.target.closest('[data-ai-delete-message]'),resend=e.target.closest('[data-ai-resend]');
   try{
    if(edit){const i=Number(edit.dataset.aiEdit);await hakimAiEditMessage(hakimAiHistory[i],i);return;}
