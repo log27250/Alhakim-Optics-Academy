@@ -481,7 +481,8 @@ function renderHome(){
  const quickSource=configuredLinks.filter(x=>x.page!=='clinical-hub');
  const departmentIndex=quickSource.findIndex(x=>x.page==='departments');
  quickSource.splice(departmentIndex>=0?departmentIndex+1:1,0,{...skillsDefault,...(configuredSkills||{}),visible:true});
- const quick=quickSource.filter(x=>x.visible!==false).slice(0,5);
+ quickSource.push({label:'مساعد HAKIM AI',icon:'✦',page:'ai',visible:true});
+ const quick=quickSource.filter(x=>x.visible!==false).slice(0,6);
  main.innerHTML=`
  <div class="academy-home academy-home-approved">
   <section class="home-profile-card">
@@ -506,10 +507,45 @@ function renderHome(){
  window.scrollTo({top:0,behavior:'smooth'});
 }
 function deptCard(d,i){return `<article class="dept-card" onclick="showDepartment('${esc(d.code)}')"><div class="dept-num">DEPARTMENT ${String(i+1).padStart(2,'0')} · ${esc(d.code)}</div><h3>${esc(d.name_en)}</h3><p>${esc(d.name_ar)}</p><small>${(d.curriculum_topics||[]).length} موضوعاً في المنهج</small></article>`}
+
+let hakimAiHistory=[];
+function renderOpticsAI(){
+ if(!session?.access_token)return pageShell('HAKIM OPTICS AI','مساعد أكاديمي متخصص في علوم البصريات.',\`<div class="content-card"><p>يرجى تسجيل الدخول بحساب الأكاديمية لاستخدام المساعد.</p><button class="primary" type="button" onclick="showPage('accounts')">تسجيل الدخول</button></div>\`);
+ const historyMarkup=hakimAiHistory.map(m=>'<article class="hakim-ai-message '+(m.role==='user'?'is-user':'is-ai')+'"><small>'+(m.role==='user'?'أنت':'HAKIM OPTICS AI')+'</small><div>'+esc(m.text).replace(/\\n/g,'<br>')+'</div></article>').join('');
+ pageShell('HAKIM OPTICS AI','اسأل عن Optometry وVision Science وعلوم البصريات السريرية.',\`
+ <section class="hakim-ai-shell" dir="rtl">
+  <header class="hakim-ai-header"><span class="hakim-ai-mark">✦</span><div><b>HAKIM OPTICS AI</b><small>مساعد أكاديمي متخصص في البصريات فقط</small></div><button type="button" class="secondary" id="hakimAiClear">محادثة جديدة</button></header>
+  <div class="hakim-ai-notice">يعتمد أولاً على المحاضرات والمراجع المنشورة المتاحة لحسابك. الإجابات تعليمية ولا تُعد تشخيصاً طبياً.</div>
+  <div class="hakim-ai-chat" id="hakimAiChat" aria-live="polite">\${historyMarkup||'<div class="hakim-ai-empty"><span>✦</span><b>مرحباً بك في مساعد الأكاديمية</b><p>اكتب سؤالك في أحد مجالات البصريات، وسأبحث عن المواد المطابقة في الأكاديمية.</p></div>'}</div>
+  <form class="hakim-ai-form" id="hakimAiForm"><textarea id="hakimAiInput" rows="3" maxlength="5000" placeholder="اكتب سؤالك العلمي هنا..." required></textarea><div class="hakim-ai-form-bottom"><small id="hakimAiStatus">متصل عند توفر الإنترنت</small><button class="primary" id="hakimAiSend" type="submit">إرسال السؤال ←</button></div></form>
+ </section>\`);
+ const chat=document.getElementById('hakimAiChat'),form=document.getElementById('hakimAiForm'),input=document.getElementById('hakimAiInput'),send=document.getElementById('hakimAiSend'),status=document.getElementById('hakimAiStatus');
+ document.getElementById('hakimAiClear')?.addEventListener('click',()=>{hakimAiHistory=[];renderOpticsAI()});
+ form?.addEventListener('submit',async event=>{
+  event.preventDefault();const message=input.value.trim();if(!message)return;
+  if(!navigator.onLine){status.textContent='المساعد يحتاج إلى اتصال بالإنترنت.';return}
+  hakimAiHistory.push({role:'user',text:message});
+  chat.innerHTML=hakimAiHistory.map(m=>'<article class="hakim-ai-message '+(m.role==='user'?'is-user':'is-ai')+'"><small>'+(m.role==='user'?'أنت':'HAKIM OPTICS AI')+'</small><div>'+esc(m.text).replace(/\\n/g,'<br>')+'</div></article>').join('');
+  input.value='';input.disabled=true;send.disabled=true;status.textContent='جارٍ البحث في مواد الأكاديمية وتجهيز الإجابة...';
+  const pending=document.createElement('div');pending.className='hakim-ai-pending';pending.textContent='يفكر المساعد...';chat.appendChild(pending);chat.scrollTop=chat.scrollHeight;
+  try{
+   const response=await fetch('https://upmluemrhkadcffcsuzt.supabase.co/functions/v1/hakim-optics-ai',{method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({message,history:hakimAiHistory.slice(-9,-1)})});
+   const data=await response.json().catch(()=>({}));pending.remove();
+   if(!response.ok)throw Error(data.message||data.error||('تعذر الاتصال بالمساعد ('+response.status+').'));
+   hakimAiHistory.push({role:'model',text:String(data.answer||'لم يصل رد واضح.')});if(hakimAiHistory.length>18)hakimAiHistory=hakimAiHistory.slice(-18);
+   const answer=document.createElement('article');answer.className='hakim-ai-message is-ai';const label=document.createElement('small');label.textContent='HAKIM OPTICS AI';const body=document.createElement('div');body.textContent=String(data.answer||'');answer.append(label,body);
+   if(Array.isArray(data.sources)&&data.sources.length){const box=document.createElement('div');box.className='hakim-ai-sources';const title=document.createElement('b');title.textContent='مصادر من الأكاديمية';box.appendChild(title);data.sources.forEach(source=>{const item=document.createElement('span');item.textContent=(source.code?source.code+' — ':'')+String(source.title||'مصدر أكاديمي');box.appendChild(item)});answer.appendChild(box)}
+   chat.appendChild(answer);status.textContent='تم استلام الإجابة.';chat.scrollTop=chat.scrollHeight;
+  }catch(error){pending.remove();status.textContent=error.message||'تعذر إكمال الطلب.';const err=document.createElement('p');err.className='hakim-ai-error';err.textContent=status.textContent;chat.appendChild(err);chat.scrollTop=chat.scrollHeight}
+  finally{input.disabled=false;send.disabled=false;input.focus()}
+ });
+}
+
 function showPage(page){document.body.classList.remove('home-screen');document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===page));if(page==='home'){renderHome();return}
  if(page==='departments')pageShell('الأقسام العلمية','اختر قسماً لاستعراض موضوعاته ومحاضراته.',`<div class="department-grid">${DB.departments.map(deptCard).join('')}</div>`);
  if(page==='lessons')pageShell('المحاضرات','جميع المحاضرات المنشورة في الأقسام العلمية.',`<div class="content-card">${lessonList(DB.lessons,false)}</div>`);
 
+ if(page==='ai')renderOpticsAI();
  if(page==='clinical-hub'&&typeof renderClinicalHub==='function')renderClinicalHub();
  if(page==='clinical-cases'&&typeof renderClinicalCases==='function')renderClinicalCases();
  if(page==='permanent')pageShell('بنك الأسئلة','اختر المحاضرة لعرض أسئلتها المنشورة من قاعدة البيانات.',`<div class="notice">الأسئلة المعروضة هي الأسئلة المنشورة المرتبطة بكل محاضرة. الإجابة والتفسير يظهران بعد اختيارك.</div><div class="content-card">${lessonList(DB.lessons,true)}</div>`);
