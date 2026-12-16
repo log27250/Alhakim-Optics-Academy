@@ -1,5 +1,5 @@
 /* HAKIM OPTICS ACADEMY — lightweight offline-first application shell */
-const CACHE_NAME='alhakim-academy-v80-clinical-runtime-fix-2026-12-16';
+const CACHE_NAME='alhakim-academy-v81-clinical-runtime-network-first-2026-12-16';
 const MEDIA_CACHE='alhakim-academy-media-v1';
 const COMPLETE_KEY='./__offline_install_complete__';
 // These three files are the minimum needed to display and operate the portal offline.
@@ -69,14 +69,15 @@ self.addEventListener('fetch',event=>{
   const navigation=event.request.mode==='navigate';
   const appShell=navigation||/\.(?:html?|js|css|json|webmanifest)$/i.test(url.pathname);
   if(appShell){
-   const cached=await cache.match(event.request,{ignoreSearch:true});
-   if(cached)return cached;
+   // Prefer the current published HTML/JS/CSS on every online visit.
+   // Fall back to the last verified cached copy only when the network is unavailable.
    try{
-    const response=await fetch(event.request);
-    if(response.ok)await cache.put(event.request,response.clone());
+    const response=await fetch(event.request,{cache:'no-store'});
+    if(response&&response.ok)await cache.put(event.request,response.clone());
     return response;
    }catch(_){
-    return await cache.match(new URL('./index.html',self.registration.scope).href)||
+    const cached=await cache.match(event.request,{ignoreSearch:true});
+    return cached||await cache.match(new URL('./index.html',self.registration.scope).href)||
      new Response('Offline',{status:503,headers:{'Content-Type':'text/plain;charset=utf-8'}});
    }
   }
