@@ -510,17 +510,17 @@ function deptCard(d,i){return `<article class="dept-card" onclick="showDepartmen
 
 let hakimAiHistory=[];
 function renderOpticsAI(){
- if(!session?.access_token)return pageShell('HAKIM OPTICS AI','مساعد أكاديمي متخصص في علوم البصريات.',\`<div class="content-card"><p>يرجى تسجيل الدخول بحساب الأكاديمية لاستخدام المساعد.</p><button class="primary" type="button" onclick="showPage('accounts')">تسجيل الدخول</button></div>\`);
+ if(!session?.access_token)return pageShell('HAKIM OPTICS AI','مساعد أكاديمي متخصص في علوم البصريات.',`<div class="content-card"><p>يرجى تسجيل الدخول بحساب الأكاديمية لاستخدام المساعد.</p><button class="primary" type="button" onclick="showPage('accounts')">تسجيل الدخول</button></div>`);
  const ownerSetupMarkup=isAdmin()?'<section class="content-card" id="hakimAiOwnerSetup" dir="rtl"><h3>إعداد مفتاح Gemini — للمالك فقط</h3><p>أدخل المفتاح هنا ليُرسل مباشرة إلى الخادم عبر اتصال مشفر ويُحفظ داخل Supabase Vault. لن يُحفظ في الهاتف أو GitHub.</p><form id="hakimAiKeyForm"><input id="hakimAiGeminiKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="الصق مفتاح Gemini هنا" required><button class="primary" id="hakimAiKeySave" type="submit">حفظ المفتاح بأمان</button></form><small id="hakimAiKeyStatus">جارٍ التحقق من إعداد الخدمة...</small></section>':'';
  const historyMarkup=hakimAiHistory.map(m=>'<article class="hakim-ai-message '+(m.role==='user'?'is-user':'is-ai')+'"><small>'+(m.role==='user'?'أنت':'HAKIM OPTICS AI')+'</small><div>'+esc(m.text).replace(/\\n/g,'<br>')+'</div></article>').join('');
- pageShell('HAKIM OPTICS AI','اسأل عن Optometry وVision Science وعلوم البصريات السريرية.',\`
+ pageShell('HAKIM OPTICS AI','اسأل عن Optometry وVision Science وعلوم البصريات السريرية.',`
  <section class="hakim-ai-shell" dir="rtl">
   <header class="hakim-ai-header"><span class="hakim-ai-mark">✦</span><div><b>HAKIM OPTICS AI</b><small>مساعد أكاديمي متخصص في البصريات فقط</small></div><button type="button" class="secondary" id="hakimAiClear">محادثة جديدة</button></header>
   <div class="hakim-ai-notice">يعتمد أولاً على المحاضرات والمراجع المنشورة المتاحة لحسابك. الإجابات تعليمية ولا تُعد تشخيصاً طبياً.</div>
    ${ownerSetupMarkup}
-  <div class="hakim-ai-chat" id="hakimAiChat" aria-live="polite">\${historyMarkup||'<div class="hakim-ai-empty"><span>✦</span><b>مرحباً بك في مساعد الأكاديمية</b><p>اكتب سؤالك في أحد مجالات البصريات، وسأبحث عن المواد المطابقة في الأكاديمية.</p></div>'}</div>
+  <div class="hakim-ai-chat" id="hakimAiChat" aria-live="polite">${historyMarkup||'<div class="hakim-ai-empty"><span>✦</span><b>مرحباً بك في مساعد الأكاديمية</b><p>اكتب سؤالك في أحد مجالات البصريات، وسأبحث عن المواد المطابقة في الأكاديمية.</p></div>'}</div>
   <form class="hakim-ai-form" id="hakimAiForm"><textarea id="hakimAiInput" rows="3" maxlength="5000" placeholder="اكتب سؤالك العلمي هنا..." required></textarea><div class="hakim-ai-form-bottom"><small id="hakimAiStatus">متصل عند توفر الإنترنت</small><button class="primary" id="hakimAiSend" type="submit">إرسال السؤال ←</button></div></form>
- </section>\`);
+ </section>`);
  const chat=document.getElementById('hakimAiChat'),form=document.getElementById('hakimAiForm'),input=document.getElementById('hakimAiInput'),send=document.getElementById('hakimAiSend'),status=document.getElementById('hakimAiStatus');
  const keyForm=document.getElementById('hakimAiKeyForm'),keyInput=document.getElementById('hakimAiGeminiKey'),keySave=document.getElementById('hakimAiKeySave'),keyStatus=document.getElementById('hakimAiKeyStatus');
  if(keyForm&&keyInput&&keySave&&keyStatus){
