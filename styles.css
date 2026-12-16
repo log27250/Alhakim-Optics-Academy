@@ -816,3 +816,9 @@ body:has(.hakim-ai-workspace) footer{display:none!important}
  .hakim-ai-workspace .hakim-ai-header small{font-size:9px}
  .hakim-ai-workspace .hakim-ai-header>button{font-size:9px;padding:7px 5px}
 }
+
+
+/* HAKIM OPTICS AI: answer audio is manual and user-controlled only. */
+.hakim-ai-speak-button{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:7px 11px;border:1px solid #d7e1e9;border-radius:999px;background:#f5f8fa;color:#244a65;font:inherit;font-size:12px;cursor:pointer}
+.hakim-ai-speak-button:hover,.hakim-ai-speak-button:focus-visible{background:#e8f0f6;border-color:#9bb2c4;outline:2px solid #b9d0df;outline-offset:2px}
+.hakim-ai-speak-button[data-playing="true"]{background:#fff3ed;border-color:#e8b7a7;color:#a13d2c}
