@@ -753,3 +753,18 @@ body.academy-language-en .portal-social-links{justify-content:flex-start}
 /* Explicit HAKIM OPTICS AI homepage card */
 body.home-screen .academy-home-approved .home-shortcuts-approved>[data-home-ai-shortcut]{display:flex!important;visibility:visible!important;opacity:1!important;min-height:160px!important;width:100%!important;align-items:center!important;justify-content:center!important;flex-direction:column!important;gap:10px!important;background:#fff!important;border:2px solid #c9a85e!important;border-radius:12px!important;color:#123c61!important;cursor:pointer!important;pointer-events:auto!important}
 body.home-screen .academy-home-approved .home-shortcuts-approved>[data-home-ai-shortcut] b{display:block!important;color:#123c61!important;font-weight:900!important;font-size:clamp(14px,2.4vw,19px)!important;text-align:center!important;white-space:normal!important}
+
+
+/* HAKIM OPTICS AI: ensure the dedicated home tile is always visible */
+.academy-home-approved .home-shortcuts-approved > button[data-home-ai-shortcut]{
+ display:flex!important;visibility:visible!important;opacity:1!important;
+ position:relative!important;min-height:166px!important;width:100%!important;
+ flex-direction:column!important;align-items:center!important;justify-content:center!important;
+ gap:10px!important;background:#fff!important;border:2px solid #c9a85e!important;
+ border-radius:10px!important;color:#123c61!important;pointer-events:auto!important;
+}
+.academy-home-approved .home-shortcuts-approved > button[data-home-ai-shortcut] b{
+ display:block!important;color:#123c61!important;font-weight:900!important;
+ font-size:clamp(14px,2.4vw,19px)!important;text-align:center!important;
+ white-space:normal!important;
+}
