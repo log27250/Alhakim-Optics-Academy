@@ -602,7 +602,7 @@ async function sendSupportMessage(event){
   let id=supportCurrentConversationId;
   if(!id){const subject=String(document.getElementById('supportSubject')?.value||'').trim();if(subject.length<3)throw Error('اكتب عنواناً لا يقل عن 3 أحرف.');const made=await supportApi('academy_support_conversations','POST','select=id',[{student_id:session.user.id,subject,category:'general',status:'open'}]);id=made?.[0]?.id;if(!id)throw Error('تعذر إنشاء المحادثة.');supportCurrentConversationId=id}
   await supportApi('academy_support_messages','POST','select=id',[{conversation_id:id,sender_id:session.user.id,body:message}]);
-  if(supportIsAdminView)await supportApi('academy_support_conversations','PATCH','id=eq.'+encodeURIComponent(id),{status:'answered',updated_at:new Date().toISOString(),last_message_at:new Date().toISOString()});
+  await supportApi('academy_support_conversations','PATCH','id=eq.'+encodeURIComponent(id),{status:supportIsAdminView?'answered':'pending',updated_at:new Date().toISOString(),last_message_at:new Date().toISOString()});
   if(input)input.value='';if(!document.getElementById('supportMessages'))await supportOpenConversation(id);else await supportLoadMessages(id);await supportLoadConversationList();if(status)status.textContent='تم إرسال الرسالة وحفظها داخل الأكاديمية.';
  }catch(e){if(status)status.textContent=e.message||'تعذر إرسال الرسالة.'}finally{if(button)button.disabled=false}
 }
@@ -1929,6 +1929,7 @@ async function renderAdmin(){
   <button class="quick-card" onclick="adminCourses()"><b>إدارة الدورات</b><small>عرض الدورات المنشورة ومراجعة بياناتها.</small></button>
   <button class="quick-card" onclick="adminSubscriptions()"><b>إدارة الاشتراكات</b><small>متابعة اشتراكات الطلاب وحالاتها.</small></button><button class="quick-card" onclick="adminPaymentMethods()"><b>إعدادات وسائل الدفع</b><small>إضافة وتعديل وإيقاف وسائل الدفع وحساباتها.</small></button>
   <button class="quick-card" onclick="adminStudentPerformance()"><b>لوحة أداء الطلاب — Student Performance Dashboard</b><small>متابعة إنجازات الطلاب ونتائج الاختبارات والنشاط التعليمي على مستوى الأكاديمية.</small></button>
+  <button class="quick-card" onclick="renderSupportAdmin()"><b>رسائل واستفسارات الطلاب</b><small>صندوق رسائل الطلاب والرد عليهم داخل الأكاديمية.</small></button>
   <button class="quick-card" onclick="adminAccounts()"><b>إدارة الحسابات</b><small>عرض حسابات الطلاب المسجلة في الأكاديمية.</small></button>
   <button class="quick-card" onclick="adminInstructors()"><b>إدارة المحاضرين</b><small>عرض حسابات المحاضرين المسجلين وصلاحياتهم التعليمية.</small></button>
   <button class="quick-card" onclick="adminCertificates()"><b>إدارة الشهادات</b><small>عرض الشهادات الصادرة وإلغاء الشهادة عند الحاجة.</small></button>
