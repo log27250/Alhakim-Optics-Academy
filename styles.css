@@ -875,3 +875,13 @@ body.home-screen .academy-home-approved .home-shortcuts-approved b{font-size:14p
 .support-closed-note{padding:14px;text-align:center;color:#876a35;background:#fff8e9;font-size:13px}.support-admin-thread-actions{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 16px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(max-width:760px){.support-layout{grid-template-columns:1fr;gap:12px}.support-list-panel{padding:11px}.support-conversation-list{max-height:230px}.support-thread-panel{min-height:380px}.support-messages{max-height:400px;min-height:200px}.support-message{max-width:94%}.support-thread-head{padding:13px}.support-compose{padding:12px}.support-compose-footer{align-items:flex-start;flex-direction:column}.support-compose-footer button{align-self:flex-end}}
+
+
+/* Private image attachments in internal academy support conversations */
+.support-attach-label{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px dashed #b8cbd9;border-radius:11px;background:#f8fbfd;color:#36546d;font-size:13px;font-weight:700}
+.support-image-input{max-width:100%;padding:7px!important;background:#fff!important;font-size:12px!important}
+.support-file-hint{color:#7b8d9c;font-size:11px;font-weight:400}
+.support-message-images{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+.support-image-link{display:block;max-width:min(100%,260px);border-radius:10px;overflow:hidden;border:1px solid #dbe5ec}
+.support-message-image{display:block;width:100%;max-width:260px;max-height:280px;object-fit:contain;background:#fff}
+.support-file-unavailable{display:block;color:#9b5a42;font-size:11px}
