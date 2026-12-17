@@ -1,12 +1,12 @@
 /* HAKIM OPTICS ACADEMY — lightweight offline-first application shell */
-const CACHE_NAME='alhakim-academy-v102-support-receipts-2026-12-17';
+const CACHE_NAME='alhakim-academy-v103-owner-push-2026-12-17';
 const MEDIA_CACHE='alhakim-academy-media-v1';
 const COMPLETE_KEY='./__offline_install_complete__';
 // These three files are the minimum needed to display and operate the portal offline.
 const CORE_REQUIRED=[
  './index.html',
- './styles.css?v=academy-inquiries-images-20261217-06',
- './app.js?v=academy-inquiries-images-20261217-06'
+ './styles.css?v=academy-owner-push-20261217-08',
+ './app.js?v=academy-owner-push-20261217-08'
 ];
 // Optional assets must never prevent the application shell from being installed.
 const CORE_OPTIONAL=[
@@ -91,5 +91,23 @@ self.addEventListener('fetch',event=>{
   }catch(_){
    return await cache.match(new URL('./offline.html',self.registration.scope).href)||new Response('Offline',{status:503});
   }
+ })());
+});
+self.addEventListener('push',event=>{
+ let payload={title:'أكاديمية الحكيم',body:'وصل استفسار جديد من أحد الطلاب.',url:'./'};
+ try{if(event.data){const data=event.data.json();payload={...payload,...data}}}catch(_){if(event.data)payload.body=event.data.text()}
+ event.waitUntil(self.registration.showNotification(payload.title||'أكاديمية الحكيم',{
+  body:payload.body||'وصل استفسار جديد من أحد الطلاب.',
+  icon:'./icon-192.png',badge:'./icon-192.png',tag:payload.tag||'academy-support-inquiry',
+  renotify:true,data:{url:payload.url||'./'}
+ }));
+});
+self.addEventListener('notificationclick',event=>{
+ event.notification.close();
+ event.waitUntil((async()=>{
+  const target=new URL(event.notification.data?.url||'./',self.registration.scope).href;
+  const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+  for(const client of clients){if('focus'in client){await client.focus();client.navigate(target);return}}
+  if(self.clients.openWindow)await self.clients.openWindow(target);
  })());
 });
