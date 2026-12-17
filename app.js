@@ -579,7 +579,7 @@ async function supportOpenConversation(id){
  supportCurrentConversationId=String(id);const p=document.getElementById('supportThreadPanel');if(!p)return;p.innerHTML='<div class="support-loading">جارٍ فتح المحادثة…</div>';
  try{
   const a=await supportApi('academy_support_conversations','GET','select=id,student_id,subject,status&id=eq.'+encodeURIComponent(id)+'&limit=1');const c=a?.[0];if(!c)throw Error('المحادثة غير موجودة أو لا تملك صلاحية عرضها.');
-  let student='';if(supportIsAdminView){const x=await supportApi('profiles','GET','select=full_name,email&id=eq.'+encodeURIComponent(c.student_id)+'&limit=1');student=x?.[0]?.full_name||x?.[0]?.email||'الطالب'}
+  let student='الطالب';if(supportIsAdminView){try{const x=await supportApi('profiles','GET','select=full_name,email&id=eq.'+encodeURIComponent(c.student_id)+'&limit=1');student=x?.[0]?.full_name||x?.[0]?.email||'الطالب'}catch(error){console.warn('Student profile unavailable in support thread:',error)}}
   const st={open:'جديدة',pending:'بانتظار الرد',answered:'تم الرد',closed:'مغلقة'}[c.status]||c.status;
   let h='<div class="support-thread-head"><div><small>'+(supportIsAdminView?esc(student):'مراسلة خاصة مع إدارة الأكاديمية')+'</small><h3>'+esc(c.subject)+'</h3></div><span class="support-status-pill '+esc(c.status)+'">'+esc(st)+'</span></div><div id="supportMessages" class="support-messages" aria-live="polite"></div>';
   if(c.status==='closed'&&!supportIsAdminView)h+='<div class="support-closed-note">تم إغلاق هذه المحادثة. يمكنك إنشاء استفسار جديد.</div>';
