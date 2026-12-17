@@ -825,3 +825,12 @@ body:has(.hakim-ai-workspace) footer{display:none!important}
 .hakim-ai-message-actions[hidden]{display:none!important}
 .hakim-ai-message-actions button{border:1px solid #d5e0e8;border-radius:9px;background:#f6f8fa;color:#24465f;padding:7px 12px;font:inherit;font-size:12px;cursor:pointer}
 .hakim-ai-message-actions button:active{background:#e7eef4}
+
+/* Academy home refresh: six compact service cards in a three-column grid. */
+body.home-screen .academy-home-approved .home-shortcuts-approved{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important;margin:0 0 18px!important}
+body.home-screen .academy-home-approved .home-shortcuts-approved>button{min-height:112px!important;padding:12px 8px!important;gap:7px!important;border-radius:12px!important}
+body.home-screen .academy-home-approved .home-shortcuts-approved .shortcut-icon{width:54px!important;height:54px!important;border-radius:14px!important;font-size:26px!important}
+body.home-screen .academy-home-approved .home-shortcuts-approved .shortcut-number{top:7px!important;right:7px!important;width:23px!important;height:23px!important;font-size:11px!important}
+body.home-screen .academy-home-approved .home-shortcuts-approved b{font-size:14px!important;white-space:normal!important;text-align:center!important}
+@media(max-width:720px){body.home-screen .academy-home-approved .home-shortcuts-approved{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}body.home-screen .academy-home-approved .home-shortcuts-approved>button{min-height:100px!important;padding:10px 4px!important}body.home-screen .academy-home-approved .home-shortcuts-approved .shortcut-icon{width:46px!important;height:46px!important;font-size:23px!important}body.home-screen .academy-home-approved .home-shortcuts-approved b{font-size:11px!important}}
+@media(max-width:360px){body.home-screen .academy-home-approved .home-shortcuts-approved{gap:6px!important}body.home-screen .academy-home-approved .home-shortcuts-approved>button{min-height:92px!important}}
