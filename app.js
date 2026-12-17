@@ -495,9 +495,7 @@ function renderHome(){
    ${quick.map((x,i)=>`<button type="button" onclick="showPage('${esc(x.page)}')"><span class="shortcut-number">${i+1}</span><span class="shortcut-icon">${esc(x.icon||'▣')}</span><b>${esc(x.page==='library'?'المكتبة':x.label)}</b></button>`).join('')}
   </nav>
   <div class="home-admin-inquiry-row">
-   <a class="home-admin-inquiry" href="mailto:alhakimoptic@gmail.com?subject=%D8%A7%D8%B3%D8%AA%Dفس%D8%A7%D8%B1%20%D9%84%D8%A5%D8%AF%D8%A7%D8%B1%D8%A9%20%D8%A3%D9%83%D8%A7%D8%AF%D9%8A%D9%85%D9%8A%D8%A9%20%D8%A7%D9%84%D8%AD%D9%83%D9%8A%D9%85" aria-label="اسأل الإدارة">
-    <span class="home-admin-inquiry-icon" aria-hidden="true">✉</span><span><b>اسأل الإدارة</b><small>أرسل استفسارك إلى إدارة الأكاديمية</small></span><span class="home-admin-inquiry-arrow" aria-hidden="true">←</span>
-   </a>
+   <button class="home-admin-inquiry" type="button" onclick="showPage('support')" aria-label="اسأل الإدارة"><span class="home-admin-inquiry-icon" aria-hidden="true">✉</span><span><b>اسأل الإدارة</b><small>مراسلة الإدارة داخل الأكاديمية</small></span><span class="home-admin-inquiry-arrow" aria-hidden="true">←</span></button>
   </div>
   <section class="home-hero-banner home-hero-approved">
    ${homeImage(s.hero_image_url||'./assets/academy-hero.svg','رحلة تعليمية في علوم البصريات','home-hero-photo')}
@@ -551,10 +549,78 @@ function renderOpticsAI(){
  });
 }
 
+
+/* Internal academy chat; authorization and student privacy are enforced by Supabase RLS. */
+let supportCurrentConversationId=null,supportPollTimer=null,supportIsAdminView=false;
+function supportStopPolling(){if(supportPollTimer){clearInterval(supportPollTimer);supportPollTimer=null}}
+function supportApi(table,method='GET',query='',payload=null){
+ return authorizedFetch(SUPABASE_URL+'/rest/v1/'+table+(query?'?'+query:''),{method,headers:{Prefer:method==='POST'?'return=representation':'return=minimal'},body:payload===null?undefined:JSON.stringify(payload)}).then(async r=>{const b=await r.json().catch(()=>null);if(!r.ok)throw Error(b?.message||b?.details||b?.hint||'تعذر تنفيذ طلب المراسلات ('+r.status+').');return b});
+}
+function supportRequireLogin(){if(session?.user?.id)return true;pageShell('اسأل الإدارة','سجّل الدخول لربط الرسائل بحسابك.','<div class="content-card"><div class="notice">المراسلات الداخلية متاحة للطلاب المسجلين فقط.</div><button class="primary" onclick="showPage(\\'accounts\\')">تسجيل الدخول / إنشاء حساب</button></div>');return false}
+function renderSupportCenter(){
+ supportStopPolling();supportIsAdminView=false;supportCurrentConversationId=null;if(!supportRequireLogin())return;
+ pageShell('اسأل الإدارة','أرسل استفسارك وتابع رد الإدارة من داخل الأكاديمية دون فتح البريد الإلكتروني.','<div class="support-layout"><aside class="support-list-panel"><div class="support-panel-heading"><b>محادثاتي</b><button class="secondary" onclick="supportNewConversation()">＋ استفسار جديد</button></div><div id="supportConversationList" class="support-conversation-list"><p class="muted">جارٍ تحميل المحادثات…</p></div></aside><section id="supportThreadPanel" class="support-thread-panel"><div class="support-empty"><span>✉</span><b>مراسلات الأكاديمية</b><p>اختر محادثة سابقة أو ابدأ استفساراً جديداً.</p><button class="primary" onclick="supportNewConversation()">ابدأ استفساراً جديداً</button></div></section></div><p class="support-privacy-note">رسائلك خاصة بك وبفريق إدارة الأكاديمية، ولا تظهر للطلاب الآخرين.</p>');
+ supportLoadConversationList().catch(supportShowError);supportPollTimer=setInterval(()=>{if(!document.getElementById('supportConversationList')){supportStopPolling();return}supportLoadConversationList().catch(()=>{});if(supportCurrentConversationId)supportLoadMessages(supportCurrentConversationId).catch(()=>{})},10000);
+}
+function supportNewConversation(){
+ if(!supportRequireLogin())return;supportCurrentConversationId=null;const p=document.getElementById('supportThreadPanel');if(!p)return;
+ p.innerHTML='<div class="support-thread-head"><div><small>رسالة جديدة</small><h3>استفسار إلى الإدارة</h3></div><span class="support-status-pill">جديد</span></div><form class="support-compose" onsubmit="sendSupportMessage(event)"><label>عنوان الاستفسار<input id="supportSubject" maxlength="180" minlength="3" required placeholder="اكتب عنواناً مختصراً"></label><label>رسالتك<textarea id="supportMessageInput" rows="5" maxlength="5000" required placeholder="اكتب رسالتك هنا…"></textarea></label><div class="support-compose-footer"><small id="supportSendStatus">ستصل رسالتك إلى لوحة الإدارة.</small><button class="primary" id="supportSendButton" type="submit">إرسال الرسالة ←</button></div></form>';
+ document.getElementById('supportSubject')?.focus();
+}
+async function supportLoadConversationList(){
+ const list=document.getElementById('supportConversationList');if(!list||!session?.user?.id)return;
+ const q='select=id,student_id,subject,category,status,last_message_at&'+(supportIsAdminView?'':'student_id=eq.'+encodeURIComponent(session.user.id)+'&')+'order=last_message_at.desc&limit=100';
+ const rows=await supportApi('academy_support_conversations','GET',q);let names=new Map();
+ if(supportIsAdminView&&rows.length){const ids=[...new Set(rows.map(x=>x.student_id).filter(Boolean))];if(ids.length){const ps=await supportApi('profiles','GET','select=id,full_name,email&id=in.('+ids.join(',')+')');names=new Map(ps.map(x=>[x.id,x.full_name||x.email||'طالب']))}}
+ if(!rows.length){list.innerHTML='<div class="support-list-empty">لا توجد محادثات حتى الآن.</div>';return}
+ list.innerHTML=rows.map(row=>{const st={open:'جديدة',pending:'بانتظار الرد',answered:'تم الرد',closed:'مغلقة'}[row.status]||row.status;return '<button class="support-conversation-item'+(String(row.id)===String(supportCurrentConversationId)?' is-active':'')+'" onclick="supportOpenConversation(\\''+esc(row.id)+'\\')"><span class="support-conversation-avatar">'+(supportIsAdminView?'👤':'✉')+'</span><span class="support-conversation-copy"><b>'+esc(supportIsAdminView?(names.get(row.student_id)||'طالب'):row.subject)+'</b><small>'+esc(supportIsAdminView?row.subject:st)+'</small></span><span class="support-conversation-state '+esc(row.status)+'">'+esc(st)+'</span></button>'}).join('');
+}
+async function supportOpenConversation(id){
+ supportCurrentConversationId=String(id);const p=document.getElementById('supportThreadPanel');if(!p)return;p.innerHTML='<div class="support-loading">جارٍ فتح المحادثة…</div>';
+ try{
+  const a=await supportApi('academy_support_conversations','GET','select=id,student_id,subject,status&id=eq.'+encodeURIComponent(id)+'&limit=1');const c=a?.[0];if(!c)throw Error('المحادثة غير موجودة أو لا تملك صلاحية عرضها.');
+  let student='';if(supportIsAdminView){const x=await supportApi('profiles','GET','select=full_name,email&id=eq.'+encodeURIComponent(c.student_id)+'&limit=1');student=x?.[0]?.full_name||x?.[0]?.email||'الطالب'}
+  const st={open:'جديدة',pending:'بانتظار الرد',answered:'تم الرد',closed:'مغلقة'}[c.status]||c.status;
+  let h='<div class="support-thread-head"><div><small>'+(supportIsAdminView?esc(student):'مراسلة خاصة مع إدارة الأكاديمية')+'</small><h3>'+esc(c.subject)+'</h3></div><span class="support-status-pill '+esc(c.status)+'">'+esc(st)+'</span></div><div id="supportMessages" class="support-messages" aria-live="polite"></div>';
+  if(c.status==='closed'&&!supportIsAdminView)h+='<div class="support-closed-note">تم إغلاق هذه المحادثة. يمكنك إنشاء استفسار جديد.</div>';
+  else h+='<form class="support-compose support-compose-reply" onsubmit="sendSupportMessage(event)"><label class="sr-only" for="supportMessageInput">اكتب رسالتك</label><textarea id="supportMessageInput" rows="3" maxlength="5000" required placeholder="اكتب ردك هنا…"></textarea><div class="support-compose-footer"><small id="supportSendStatus">تُحفظ الرسائل داخل الأكاديمية.</small><button class="primary" id="supportSendButton" type="submit">إرسال ←</button></div></form>';
+  if(supportIsAdminView)h+='<div class="support-admin-thread-actions"><button class="secondary" onclick="supportCloseConversation(\\''+esc(id)+'\\')">إغلاق المحادثة</button><button class="secondary" onclick="renderSupportAdmin()">العودة إلى جميع الرسائل</button></div>';
+  p.innerHTML=h;await supportLoadMessages(id);await supportLoadConversationList();
+ }catch(e){p.innerHTML='<div class="notice">'+esc(e.message)+'</div>'}
+}
+async function supportLoadMessages(id){
+ const box=document.getElementById('supportMessages');if(!box)return;
+ const rows=await supportApi('academy_support_messages','GET','select=id,sender_id,body,created_at&conversation_id=eq.'+encodeURIComponent(id)+'&order=created_at.asc&limit=500');
+ if(!rows.length){box.innerHTML='<div class="support-list-empty">ابدأ المحادثة بكتابة رسالتك.</div>';return}
+ box.innerHTML=rows.map(row=>{const mine=String(row.sender_id)===String(session?.user?.id);const label=mine?(supportIsAdminView?'الإدارة':'أنت'):(supportIsAdminView?'الطالب':'إدارة الأكاديمية');const time=new Date(row.created_at).toLocaleString('ar-SD',{dateStyle:'short',timeStyle:'short'});return '<article class="support-message '+(mine?'is-mine':'is-other')+'"><small>'+label+'</small><p>'+esc(row.body).replace(/\\n/g,'<br>')+'</p><time>'+esc(time)+'</time></article>'}).join('');box.scrollTop=box.scrollHeight;
+}
+async function sendSupportMessage(event){
+ event.preventDefault();if(!session?.user?.id){supportRequireLogin();return}
+ const input=document.getElementById('supportMessageInput'),button=document.getElementById('supportSendButton'),status=document.getElementById('supportSendStatus'),message=String(input?.value||'').trim();if(!message)return;
+ if(message.length>5000){if(status)status.textContent='الحد الأقصى 5000 حرف.';return}if(button)button.disabled=true;if(status)status.textContent='جارٍ الإرسال…';
+ try{
+  let id=supportCurrentConversationId;
+  if(!id){const subject=String(document.getElementById('supportSubject')?.value||'').trim();if(subject.length<3)throw Error('اكتب عنواناً لا يقل عن 3 أحرف.');const made=await supportApi('academy_support_conversations','POST','select=id',[{student_id:session.user.id,subject,category:'general',status:'open'}]);id=made?.[0]?.id;if(!id)throw Error('تعذر إنشاء المحادثة.');supportCurrentConversationId=id}
+  await supportApi('academy_support_messages','POST','select=id',[{conversation_id:id,sender_id:session.user.id,body:message}]);
+  if(supportIsAdminView)await supportApi('academy_support_conversations','PATCH','id=eq.'+encodeURIComponent(id),{status:'answered',updated_at:new Date().toISOString(),last_message_at:new Date().toISOString()});
+  if(input)input.value='';if(!document.getElementById('supportMessages'))await supportOpenConversation(id);else await supportLoadMessages(id);await supportLoadConversationList();if(status)status.textContent='تم إرسال الرسالة وحفظها داخل الأكاديمية.';
+ }catch(e){if(status)status.textContent=e.message||'تعذر إرسال الرسالة.'}finally{if(button)button.disabled=false}
+}
+function supportShowError(e){const l=document.getElementById('supportConversationList');if(l)l.innerHTML='<div class="notice">تعذر تحميل المحادثات: '+esc(e.message)+'</div>'}
+async function renderSupportAdmin(){
+ supportStopPolling();supportIsAdminView=true;supportCurrentConversationId=null;if(!isAdmin()){pageShell('رسائل الطلاب','هذه الصفحة مخصصة للإدارة.','<div class="notice">لا تملك صلاحية الوصول إلى رسائل الطلاب.</div>');return}
+ if(!session?.user?.id){pageShell('رسائل الطلاب','سجّل الدخول بحساب الإدارة.','<button class="primary" onclick="showPage(\\'accounts\\')">تسجيل الدخول</button>');return}
+ pageShell('رسائل واستفسارات الطلاب','استقبل رسائل الطلاب ورد عليهم مباشرة من داخل الأكاديمية.','<div class="support-layout support-admin-layout"><aside class="support-list-panel"><div class="support-panel-heading"><b>رسائل الطلاب</b><button class="secondary" onclick="supportLoadConversationList()">تحديث ↻</button></div><div id="supportConversationList" class="support-conversation-list"><p class="muted">جارٍ تحميل الرسائل…</p></div></aside><section id="supportThreadPanel" class="support-thread-panel"><div class="support-empty"><span>✉</span><b>صندوق رسائل الإدارة</b><p>اختر رسالة طالب لعرضها والرد عليها.</p></div></section></div>');
+ try{await supportLoadConversationList()}catch(e){supportShowError(e)}
+ supportPollTimer=setInterval(()=>{if(!document.getElementById('supportConversationList')){supportStopPolling();return}supportLoadConversationList().catch(()=>{});if(supportCurrentConversationId)supportLoadMessages(supportCurrentConversationId).catch(()=>{})},10000);
+}
+async function supportCloseConversation(id){if(!supportIsAdminView||!isAdmin()||!confirm('هل تريد إغلاق هذه المحادثة؟'))return;try{await supportApi('academy_support_conversations','PATCH','id=eq.'+encodeURIComponent(id),{status:'closed',updated_at:new Date().toISOString()});await supportOpenConversation(id)}catch(e){alert(e.message)}}
+
 function showPage(page){document.body.classList.remove('home-screen');document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===page));if(page==='home'){renderHome();return}
  if(page==='departments')pageShell('الأقسام العلمية','اختر قسماً لاستعراض موضوعاته ومحاضراته.',`<div class="department-grid">${DB.departments.map(deptCard).join('')}</div>`);
  if(page==='lessons')pageShell('المحاضرات','جميع المحاضرات المنشورة في الأقسام العلمية.',`<div class="content-card">${lessonList(DB.lessons,false)}</div>`);
 
+ if(page==='support')renderSupportCenter();
  if(page==='ai')renderOpticsAI();
  if(page==='admin-gemini')adminGeminiSettings();
  if(page==='clinical-hub'&&typeof renderClinicalHub==='function')renderClinicalHub();
