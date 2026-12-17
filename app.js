@@ -31,6 +31,9 @@ const HOME_DEFAULTS={
  ]
 };
 let HOME_SETTINGS={...HOME_DEFAULTS},HOME_COURSES=[];
+const SUPPORT_SETTINGS_DEFAULTS={enabled:true,allow_attachments:true,welcome_message:'مرحباً بك في خدمة اسأل الإدارة. اكتب استفسارك وسنرد عليك من داخل الأكاديمية.'};
+function supportSettings(){return {...SUPPORT_SETTINGS_DEFAULTS,...(HOME_SETTINGS?.support_settings||{})};}
+
 const main=document.getElementById('main');
 let academyNavigationStack=[];
 let academyRestoringNavigation=false;
@@ -612,13 +615,15 @@ function supportApi(table,method='GET',query='',payload=null){
 }
 function supportRequireLogin(){if(session?.user?.id)return true;pageShell('اسأل الإدارة','سجّل الدخول لربط الرسائل بحسابك.','<div class="content-card"><div class="notice">المراسلات الداخلية متاحة للطلاب المسجلين فقط.</div><button class="primary" onclick="showPage(\'accounts\')">تسجيل الدخول / إنشاء حساب</button></div>');return false}
 function renderSupportCenter(){
- supportStopPolling();supportIsAdminView=false;supportCurrentConversationId=null;if(!supportRequireLogin())return;
- pageShell('اسأل الإدارة','أرسل استفسارك وتابع رد الإدارة من داخل الأكاديمية دون فتح البريد الإلكتروني.',(isAdmin()?'':'<div class="content-card" style="margin-bottom:12px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="primary" id="supportEnableStudentPushButton" type="button">🔔 تفعيل إشعارات الردود</button><small id="supportStudentPushStatus" aria-live="polite">فعّل الإشعارات ليصلك رد الإدارة حتى عند إغلاق الأكاديمية.</small></div></div>')+'<div class="support-layout"><aside class="support-list-panel"><div class="support-panel-heading"><b>محادثاتي</b><button class="secondary" onclick="supportNewConversation()">＋ استفسار جديد</button></div><div id="supportConversationList" class="support-conversation-list"><p class="muted">جارٍ تحميل المحادثات…</p></div></aside><section id="supportThreadPanel" class="support-thread-panel"><div class="support-empty"><span>✉</span><b>مراسلات الأكاديمية</b><p>اختر محادثة سابقة أو ابدأ استفساراً جديداً.</p><button class="primary" onclick="supportNewConversation()">ابدأ استفساراً جديداً</button></div></section></div><p class="support-privacy-note">رسائلك خاصة بك وبفريق إدارة الأكاديمية، ولا تظهر للطلاب الآخرين.</p>');
+ supportStopPolling();supportIsAdminView=false;supportCurrentConversationId=null;if(!supportRequireLogin())return;const cfg=supportSettings();
+ const newButton=cfg.enabled?'<button class="secondary" onclick="supportNewConversation()">＋ استفسار جديد</button>':'';
+ const welcome=cfg.welcome_message?'<div class="notice support-welcome-note">'+esc(cfg.welcome_message)+'</div>':'';
+ pageShell('اسأل الإدارة','أرسل استفسارك وتابع رد الإدارة من داخل الأكاديمية دون فتح البريد الإلكتروني.',welcome+(isAdmin()?'':'<div class="content-card" style="margin-bottom:12px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="primary" id="supportEnableStudentPushButton" type="button">🔔 تفعيل إشعارات الردود</button><small id="supportStudentPushStatus" aria-live="polite">فعّل الإشعارات ليصلك رد الإدارة حتى عند إغلاق الأكاديمية.</small></div></div>')+'<div class="support-layout"><aside class="support-list-panel"><div class="support-panel-heading"><b>محادثاتي</b>'+newButton+'</div><div id="supportConversationList" class="support-conversation-list"><p class="muted">جارٍ تحميل المحادثات…</p></div></aside><section id="supportThreadPanel" class="support-thread-panel"><div class="support-empty"><span>✉</span><b>مراسلات الأكاديمية</b><p>اختر محادثة سابقة أو ابدأ استفساراً جديداً.</p>'+(cfg.enabled?'<button class="primary" onclick="supportNewConversation()">ابدأ استفساراً جديداً</button>':'<p>استقبال الاستفسارات الجديدة متوقف مؤقتاً من الإدارة.</p>')+'</div></section></div><p class="support-privacy-note">رسائلك خاصة بك وبفريق إدارة الأكاديمية، ولا تظهر للطلاب الآخرين.</p>');
  document.getElementById('supportEnableStudentPushButton')?.addEventListener('click',supportEnableStudentPush);supportLoadConversationList().catch(supportShowError);supportPollTimer=setInterval(()=>{if(!document.getElementById('supportConversationList')){supportStopPolling();return}supportLoadConversationList().catch(()=>{});if(supportCurrentConversationId)supportLoadMessages(supportCurrentConversationId).catch(()=>{})},10000);
 }
 function supportNewConversation(){
- if(!supportRequireLogin())return;supportCurrentConversationId=null;const p=document.getElementById('supportThreadPanel');if(!p)return;
- p.innerHTML='<div class="support-thread-head"><div><small>رسالة جديدة</small><h3>استفسار إلى الإدارة</h3></div><span class="support-status-pill">جديد</span></div><form class="support-compose" onsubmit="sendSupportMessage(event)"><label>عنوان الاستفسار<input id="supportSubject" maxlength="180" minlength="3" required placeholder="اكتب عنواناً مختصراً"></label><label>رسالتك<textarea id="supportMessageInput" rows="5" maxlength="5000" placeholder="اكتب رسالتك هنا…"></textarea></label><label class="support-attach-label">إرفاق صور (حتى 3 صور)<input id="supportImageInput" class="support-image-input" type="file" accept="image/jpeg,image/png,image/webp" multiple><small class="support-file-hint">JPG أو PNG أو WEBP — حتى 15 ميجابايت للصورة، وسيتم ضغطها تلقائياً قبل الإرسال</small></label><div class="support-compose-footer"><small id="supportSendStatus">ستصل رسالتك إلى لوحة الإدارة.</small><button class="primary" id="supportSendButton" type="submit">إرسال الرسالة ←</button></div></form>';
+ if(!supportRequireLogin())return;if(!supportSettings().enabled&&!isAdmin()){alert('استقبال الاستفسارات الجديدة متوقف مؤقتاً. يمكنك متابعة محادثاتك السابقة.');return}supportCurrentConversationId=null;const p=document.getElementById('supportThreadPanel');if(!p)return;
+ p.innerHTML='<div class="support-thread-head"><div><small>رسالة جديدة</small><h3>استفسار إلى الإدارة</h3></div><span class="support-status-pill">جديد</span></div><form class="support-compose" onsubmit="sendSupportMessage(event)"><label>عنوان الاستفسار<input id="supportSubject" maxlength="180" minlength="3" required placeholder="اكتب عنواناً مختصراً"></label><label>رسالتك<textarea id="supportMessageInput" rows="5" maxlength="5000" placeholder="اكتب رسالتك هنا…"></textarea></label>'+(supportSettings().allow_attachments?"<label class=\"support-attach-label\">إرفاق صور (حتى 3 صور)<input id=\"supportImageInput\" class=\"support-image-input\" type=\"file\" accept=\"image/jpeg,image/png,image/webp\" multiple><small class=\"support-file-hint\">JPG أو PNG أو WEBP — حتى 15 ميجابايت للصورة، وسيتم ضغطها تلقائياً قبل الإرسال</small></label>":'')+'<div class="support-compose-footer"><small id="supportSendStatus">ستصل رسالتك إلى لوحة الإدارة.</small><button class="primary" id="supportSendButton" type="submit">إرسال الرسالة ←</button></div></form>';
  document.getElementById('supportSubject')?.focus();
 }
 async function supportLoadConversationList(){
@@ -700,7 +705,7 @@ async function supportSignedImageUrl(path){
 }
 async function sendSupportMessage(event){
  event.preventDefault();if(!session?.user?.id){supportRequireLogin();return}
- const input=document.getElementById('supportMessageInput'),fileInput=document.getElementById('supportImageInput'),button=document.getElementById('supportSendButton'),status=document.getElementById('supportSendStatus'),message=String(input?.value||'').trim(),files=Array.from(fileInput?.files||[]);
+ const input=document.getElementById('supportMessageInput'),fileInput=document.getElementById('supportImageInput'),button=document.getElementById('supportSendButton'),status=document.getElementById('supportSendStatus'),message=String(input?.value||'').trim(),files=Array.from(fileInput?.files||[]);if(!supportSettings().enabled&&!supportIsAdminView&&!supportCurrentConversationId){if(status)status.textContent='استقبال الاستفسارات الجديدة متوقف مؤقتاً.';return}if(!supportSettings().allow_attachments&&files.length){if(status)status.textContent='إرفاق الصور غير متاح حالياً.';return}
  if(!message&&!files.length){if(status)status.textContent='اكتب رسالة أو أرفق صورة واحدة على الأقل.';return}
  if(message.length>5000){if(status)status.textContent='الحد الأقصى 5000 حرف.';return}if(button)button.disabled=true;if(status)status.textContent='جارٍ الإرسال…';
  try{
@@ -2037,6 +2042,8 @@ async function renderAdmin(){
   <button class="quick-card" onclick="adminSubscriptions()"><b>إدارة الاشتراكات</b><small>متابعة اشتراكات الطلاب وحالاتها.</small></button><button class="quick-card" onclick="adminPaymentMethods()"><b>إعدادات وسائل الدفع</b><small>إضافة وتعديل وإيقاف وسائل الدفع وحساباتها.</small></button>
   <button class="quick-card" onclick="adminStudentPerformance()"><b>لوحة أداء الطلاب — Student Performance Dashboard</b><small>متابعة إنجازات الطلاب ونتائج الاختبارات والنشاط التعليمي على مستوى الأكاديمية.</small></button>
   <button class="quick-card" onclick="renderSupportAdmin()"><b>الاستفسارات</b><small>عرض استفسارات الطلاب والرد عليها داخل الأكاديمية.</small></button>
+  <button class="quick-card" onclick="adminSupportSettings()"><b>إعدادات الاستفسارات</b><small>التحكم في استقبال استفسارات الطلاب ومرفقات الصور ورسالة الترحيب.</small></button>
+
   <button class="quick-card" onclick="adminAccounts()"><b>إدارة الحسابات</b><small>عرض حسابات الطلاب المسجلة في الأكاديمية.</small></button>
   <button class="quick-card" onclick="adminInstructors()"><b>إدارة المحاضرين</b><small>عرض حسابات المحاضرين المسجلين وصلاحياتهم التعليمية.</small></button>
   <button class="quick-card" onclick="adminCertificates()"><b>إدارة الشهادات</b><small>عرض الشهادات الصادرة وإلغاء الشهادة عند الحاجة.</small></button>
@@ -2521,6 +2528,30 @@ async function adminHomepageSettings(useDefaults=false){
  document.getElementById('hs_reset').onclick=()=>{if(!confirm('استعادة التصميم الافتراضي؟ لن يتم الحفظ إلا بعد الضغط على حفظ ونشر.'))return;HOME_SETTINGS={...HOME_DEFAULTS};adminHomepageSettings(true)};
  form.onsubmit=async e=>{e.preventDefault();const msg=document.getElementById('hs_message');msg.textContent='جارٍ حفظ الإعدادات…';try{const settings=read();const r=await fetch(`${SUPABASE_URL}/rest/v1/academy_homepage_settings`,{method:'POST',headers:{...authHeaders(),Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({id:1,settings,updated_by:session.user.id,updated_at:new Date().toISOString()})});const body=await r.json().catch(()=>[]);if(!r.ok)throw Error(body.message||body.details||'تعذر حفظ الإعدادات');HOME_SETTINGS=settings;await saveOfflineHomepageSettings(settings);applyWelcomePortalSettings();renderHome();msg.textContent='تم حفظ ونشر إعدادات الواجهة بنجاح، وحُفظت هوية المؤسس محلياً للعمل دون إنترنت.';}catch(err){msg.textContent=err.message}};
 }
+function adminSupportSettings(){
+ if(!adminGuard())return;
+ const cfg=supportSettings();
+ pageShell('إعدادات الاستفسارات','تحكم في خدمة اسأل الإدارة للطلاب. هذه الإعدادات تُحفظ مع إعدادات الأكاديمية وتُزامن للأجهزة.',
+  '<form id="supportSettingsForm" class="content-card homepage-admin-form" dir="rtl">'+
+  '<div class="admin-actions"><button type="button" class="secondary" onclick="renderAdmin()">العودة إلى لوحة الإدارة</button></div>'+
+  '<h3>التحكم في استقبال الاستفسارات</h3>'+
+  '<label class="setting-toggle"><input id="supportSettingEnabled" type="checkbox" '+(cfg.enabled?'checked':'')+'> تفعيل استقبال استفسارات جديدة من الطلاب</label>'+
+  '<p class="muted">عند إيقافه، يستطيع الطلاب قراءة محادثاتهم السابقة، لكن لا يمكنهم بدء استفسار جديد.</p><hr>'+
+  '<h3>المرفقات</h3><label class="setting-toggle"><input id="supportSettingAttachments" type="checkbox" '+(cfg.allow_attachments?'checked':'')+'> السماح بإرفاق الصور في الرسائل</label>'+
+  '<p class="muted">عند إيقافه، تختفي أداة إرفاق الصور من محادثات الطلاب والإدارة.</p><hr>'+
+  '<h3>رسالة الترحيب</h3><label>النص الذي يظهر للطالب في خدمة اسأل الإدارة<textarea id="supportSettingWelcome" rows="4" maxlength="500" placeholder="اكتب رسالة الترحيب">'+esc(cfg.welcome_message)+'</textarea></label>'+
+  '<div class="homepage-admin-actions"><button class="primary" type="submit">حفظ إعدادات الاستفسارات</button></div><p id="supportSettingsMessage" class="form-message" role="status" aria-live="polite"></p></form>');
+ const form=document.getElementById('supportSettingsForm');
+ form.onsubmit=async e=>{e.preventDefault();const msg=document.getElementById('supportSettingsMessage');msg.textContent='جارٍ حفظ الإعدادات…';
+  try{const support_settings={enabled:document.getElementById('supportSettingEnabled').checked,allow_attachments:document.getElementById('supportSettingAttachments').checked,welcome_message:document.getElementById('supportSettingWelcome').value.trim()||SUPPORT_SETTINGS_DEFAULTS.welcome_message};
+   const settings={...HOME_DEFAULTS,...HOME_SETTINGS,support_settings};
+   const response=await fetch(`${SUPABASE_URL}/rest/v1/academy_homepage_settings`,{method:'POST',headers:{...authHeaders(),Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({id:1,settings,updated_by:session.user.id,updated_at:new Date().toISOString()})});
+   const body=await response.json().catch(()=>[]);if(!response.ok)throw Error(body.message||body.details||'تعذر حفظ إعدادات الاستفسارات');
+   HOME_SETTINGS=settings;await saveOfflineHomepageSettings(settings);msg.textContent='تم حفظ إعدادات الاستفسارات بنجاح.';
+  }catch(error){msg.textContent=error.message||'تعذر حفظ الإعدادات.'}
+ };
+}
+
 function adminGeminiSettings(){
  if(!adminGuard())return;
  pageShell('إعدادات Gemini','إعداد مركزي للمساعد. مفتاح Gemini يُدخل مرة واحدة بواسطة المالك فقط ويُحفظ في Supabase Vault.',`
