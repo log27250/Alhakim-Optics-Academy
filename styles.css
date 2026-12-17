@@ -885,3 +885,6 @@ body.home-screen .academy-home-approved .home-shortcuts-approved b{font-size:14p
 .support-image-link{display:block;max-width:min(100%,260px);border-radius:10px;overflow:hidden;border:1px solid #dbe5ec}
 .support-message-image{display:block;width:100%;max-width:260px;max-height:280px;object-fit:contain;background:#fff}
 .support-file-unavailable{display:block;color:#9b5a42;font-size:11px}
+
+/* Internal support message receipts */
+.support-message-receipt{display:inline-flex;align-items:center;gap:4px;margin-top:5px;font-size:10px;font-weight:700;direction:rtl}.support-message-receipt.sent{color:#71869a}.support-message-receipt.delivered{color:#397b9e}.support-message-receipt.read{color:#16845c}.support-message-receipt.failed{color:#c0392b}.support-message-failed{border-color:#e7b7b2!important;background:#fff7f6!important}
