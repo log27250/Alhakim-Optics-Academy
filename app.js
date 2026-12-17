@@ -569,9 +569,9 @@ function supportNewConversation(){
 }
 async function supportLoadConversationList(){
  const list=document.getElementById('supportConversationList');if(!list||!session?.user?.id)return;
- const q='select=id,student_id,subject,category,status,last_message_at&'+(supportIsAdminView?'':'student_id=eq.'+encodeURIComponent(session.user.id)+'&')+'order=last_message_at.desc&limit=100';
+ const params=['select=id,student_id,subject,category,status,last_message_at'];if(!supportIsAdminView)params.push('student_id=eq.'+encodeURIComponent(session.user.id));params.push('order=last_message_at.desc','limit=100');const q=params.join('&');
  const rows=await supportApi('academy_support_conversations','GET',q);let names=new Map();
- if(supportIsAdminView&&rows.length){const ids=[...new Set(rows.map(x=>x.student_id).filter(Boolean))];if(ids.length){const ps=await supportApi('profiles','GET','select=id,full_name,email&id=in.('+ids.join(',')+')');names=new Map(ps.map(x=>[x.id,x.full_name||x.email||'طالب']))}}
+ if(supportIsAdminView&&rows.length){const ids=[...new Set(rows.map(x=>x.student_id).filter(Boolean))];if(ids.length){try{const ps=await supportApi('profiles','GET','select=id,full_name,email&id=in.('+ids.join(',')+')');names=new Map(ps.map(x=>[String(x.id),x.full_name||x.email||'طالب']))}catch(error){console.warn('Student names unavailable in support inbox; showing fallback labels:',error)}}}
  if(!rows.length){list.innerHTML='<div class="support-list-empty">لا توجد محادثات حتى الآن.</div>';return}
  list.innerHTML=rows.map(row=>{const st={open:'جديدة',pending:'بانتظار الرد',answered:'تم الرد',closed:'مغلقة'}[row.status]||row.status;return '<button class="support-conversation-item'+(String(row.id)===String(supportCurrentConversationId)?' is-active':'')+'" onclick="supportOpenConversation(\''+esc(row.id)+'\')"><span class="support-conversation-avatar">'+(supportIsAdminView?'👤':'✉')+'</span><span class="support-conversation-copy"><b>'+esc(supportIsAdminView?(names.get(row.student_id)||'طالب'):row.subject)+'</b><small>'+esc(supportIsAdminView?row.subject:st)+'</small></span><span class="support-conversation-state '+esc(row.status)+'">'+esc(st)+'</span></button>'}).join('');
 }
@@ -610,7 +610,7 @@ function supportShowError(e){const l=document.getElementById('supportConversatio
 async function renderSupportAdmin(){
  supportStopPolling();supportIsAdminView=true;supportCurrentConversationId=null;if(!isAdmin()){pageShell('رسائل الطلاب','هذه الصفحة مخصصة للإدارة.','<div class="notice">لا تملك صلاحية الوصول إلى رسائل الطلاب.</div>');return}
  if(!session?.user?.id){pageShell('رسائل الطلاب','سجّل الدخول بحساب الإدارة.','<button class="primary" onclick="showPage(\'accounts\')">تسجيل الدخول</button>');return}
- pageShell('رسائل واستفسارات الطلاب','استقبل رسائل الطلاب ورد عليهم مباشرة من داخل الأكاديمية.','<div class="support-layout support-admin-layout"><aside class="support-list-panel"><div class="support-panel-heading"><b>رسائل الطلاب</b><button class="secondary" onclick="supportLoadConversationList()">تحديث ↻</button></div><div id="supportConversationList" class="support-conversation-list"><p class="muted">جارٍ تحميل الرسائل…</p></div></aside><section id="supportThreadPanel" class="support-thread-panel"><div class="support-empty"><span>✉</span><b>صندوق رسائل الإدارة</b><p>اختر رسالة طالب لعرضها والرد عليها.</p></div></section></div>');
+ pageShell('الاستفسارات','استقبل استفسارات الطلاب ورد عليهم مباشرة من داخل الأكاديمية.','<div class="support-layout support-admin-layout"><aside class="support-list-panel"><div class="support-panel-heading"><b>الاستفسارات</b><button class="secondary" onclick="supportLoadConversationList()">تحديث ↻</button></div><div id="supportConversationList" class="support-conversation-list"><p class="muted">جارٍ تحميل الرسائل…</p></div></aside><section id="supportThreadPanel" class="support-thread-panel"><div class="support-empty"><span>✉</span><b>صندوق الاستفسارات</b><p>اختر استفساراً لعرضه والرد عليه.</p></div></section></div>');
  try{await supportLoadConversationList()}catch(e){supportShowError(e)}
  supportPollTimer=setInterval(()=>{if(!document.getElementById('supportConversationList')){supportStopPolling();return}supportLoadConversationList().catch(()=>{});if(supportCurrentConversationId)supportLoadMessages(supportCurrentConversationId).catch(()=>{})},10000);
 }
@@ -1929,7 +1929,7 @@ async function renderAdmin(){
   <button class="quick-card" onclick="adminCourses()"><b>إدارة الدورات</b><small>عرض الدورات المنشورة ومراجعة بياناتها.</small></button>
   <button class="quick-card" onclick="adminSubscriptions()"><b>إدارة الاشتراكات</b><small>متابعة اشتراكات الطلاب وحالاتها.</small></button><button class="quick-card" onclick="adminPaymentMethods()"><b>إعدادات وسائل الدفع</b><small>إضافة وتعديل وإيقاف وسائل الدفع وحساباتها.</small></button>
   <button class="quick-card" onclick="adminStudentPerformance()"><b>لوحة أداء الطلاب — Student Performance Dashboard</b><small>متابعة إنجازات الطلاب ونتائج الاختبارات والنشاط التعليمي على مستوى الأكاديمية.</small></button>
-  <button class="quick-card" onclick="renderSupportAdmin()"><b>رسائل واستفسارات الطلاب</b><small>صندوق رسائل الطلاب والرد عليهم داخل الأكاديمية.</small></button>
+  <button class="quick-card" onclick="renderSupportAdmin()"><b>الاستفسارات</b><small>عرض استفسارات الطلاب والرد عليها داخل الأكاديمية.</small></button>
   <button class="quick-card" onclick="adminAccounts()"><b>إدارة الحسابات</b><small>عرض حسابات الطلاب المسجلة في الأكاديمية.</small></button>
   <button class="quick-card" onclick="adminInstructors()"><b>إدارة المحاضرين</b><small>عرض حسابات المحاضرين المسجلين وصلاحياتهم التعليمية.</small></button>
   <button class="quick-card" onclick="adminCertificates()"><b>إدارة الشهادات</b><small>عرض الشهادات الصادرة وإلغاء الشهادة عند الحاجة.</small></button>
