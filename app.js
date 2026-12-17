@@ -482,7 +482,7 @@ function renderHome(){
  const departmentIndex=quickSource.findIndex(x=>x.page==='departments');
  quickSource.splice(departmentIndex>=0?departmentIndex+1:1,0,{...skillsDefault,...(configuredSkills||{}),visible:true});
  
- const quick=quickSource.filter(x=>x.visible!==false&&x.page!=='ai').slice(0,6);
+ const quick=quickSource.filter(x=>x.visible!==false).slice(0,5); quick.push({page:'ai',label:'HAKIM OPTICS AI',icon:'✦'});
  main.innerHTML=`
  <div class="academy-home academy-home-approved">
   <section class="home-profile-card">
@@ -493,7 +493,7 @@ function renderHome(){
   </section>
   <nav class="home-shortcuts home-shortcuts-approved" aria-label="روابط الأكاديمية">
    ${quick.map((x,i)=>`<button type="button" onclick="showPage('${esc(x.page)}')"><span class="shortcut-number">${i+1}</span><span class="shortcut-icon">${esc(x.icon||'▣')}</span><b>${esc(x.page==='library'?'المكتبة':x.label)}</b></button>`).join('')}
-  <button type="button" class="hakim-ai-home-card" data-home-ai-shortcut onclick="showPage('ai')"><span class="shortcut-number">✦</span><span class="shortcut-icon">✦</span><b>HAKIM OPTICS AI</b></button></nav>
+  </nav>
   <section class="home-hero-banner home-hero-approved">
    ${homeImage(s.hero_image_url||'./assets/academy-hero.svg','رحلة تعليمية في علوم البصريات','home-hero-photo')}
    <div class="home-hero-overlay"><h1>${esc(s.welcome_title)}</h1><p>${esc(s.welcome_subtitle)}</p><button type="button" onclick="showPage('departments')">ابدأ رحلتك التعليمية الآن ←</button></div>
