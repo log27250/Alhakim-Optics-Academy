@@ -574,7 +574,34 @@ async function supportEnableOwnerPush(){
    body:JSON.stringify({owner_id:session.user.id,endpoint:json.endpoint,p256dh:json.keys?.p256dh,auth:json.keys?.auth,subscription:json,updated_at:new Date().toISOString()})
   });
   if(!response.ok){const detail=await response.text();throw Error('تعذر حفظ اشتراك الإشعارات ('+response.status+'): '+detail.slice(0,160))}
-  say('تم ربط هذا الهاتف بإشعارات الأكاديمية. نكمل الآن إعداد إرسال التنبيه عند وصول استفسار جديد.');
+  say('تم تسجيل اشتراك هذا الهاتف بإشعارات الأكاديمية.');
+ }catch(error){say(error.message||'تعذر تفعيل الإشعارات.')}
+ finally{if(button)button.disabled=false}
+}
+
+
+async function supportEnableStudentPush(){
+ const button=document.getElementById('supportEnableStudentPushButton'),status=document.getElementById('supportStudentPushStatus');
+ const say=t=>{if(status)status.textContent=t};
+ if(!session?.user?.id){say('سجّل الدخول أولاً لتفعيل الإشعارات.');return}
+ if(isAdmin()){say('هذا الزر مخصص لحسابات الطلاب.');return}
+ if(!('serviceWorker'in navigator)||!('PushManager'in window)){say('المتصفح لا يدعم إشعارات Push. افتح الأكاديمية من Chrome وثبّتها كتطبيق.');return}
+ if(!('Notification'in window)){say('الإشعارات غير مدعومة على هذا الجهاز.');return}
+ try{
+  if(button)button.disabled=true;
+  const permission=await Notification.requestPermission();
+  if(permission!=='granted'){say('لم يتم السماح بالإشعارات. فعّلها من إعدادات الهاتف ثم أعد المحاولة.');return}
+  const registration=await navigator.serviceWorker.ready;
+  let subscription=await registration.pushManager.getSubscription();
+  if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:academyPushBase64UrlToBytes(ACADEMY_PUSH_VAPID_PUBLIC_KEY)});
+  const json=subscription.toJSON();
+  const response=await authorizedFetch(SUPABASE_URL+'/rest/v1/academy_student_push_subscriptions?on_conflict=endpoint',{
+   method:'POST',
+   headers:{Prefer:'resolution=merge-duplicates,return=minimal'},
+   body:JSON.stringify({student_id:session.user.id,endpoint:json.endpoint,p256dh:json.keys?.p256dh,auth:json.keys?.auth,subscription:json,updated_at:new Date().toISOString()})
+  });
+  if(!response.ok){const detail=await response.text();throw Error('تعذر حفظ اشتراك الإشعارات ('+response.status+'): '+detail.slice(0,160))}
+  say('تم تفعيل إشعارات الردود على هذا الهاتف. ستصلك رسالة تنبيه عند رد الإدارة.');
  }catch(error){say(error.message||'تعذر تفعيل الإشعارات.')}
  finally{if(button)button.disabled=false}
 }
@@ -586,8 +613,8 @@ function supportApi(table,method='GET',query='',payload=null){
 function supportRequireLogin(){if(session?.user?.id)return true;pageShell('اسأل الإدارة','سجّل الدخول لربط الرسائل بحسابك.','<div class="content-card"><div class="notice">المراسلات الداخلية متاحة للطلاب المسجلين فقط.</div><button class="primary" onclick="showPage(\'accounts\')">تسجيل الدخول / إنشاء حساب</button></div>');return false}
 function renderSupportCenter(){
  supportStopPolling();supportIsAdminView=false;supportCurrentConversationId=null;if(!supportRequireLogin())return;
- pageShell('اسأل الإدارة','أرسل استفسارك وتابع رد الإدارة من داخل الأكاديمية دون فتح البريد الإلكتروني.','<div class="support-layout"><aside class="support-list-panel"><div class="support-panel-heading"><b>محادثاتي</b><button class="secondary" onclick="supportNewConversation()">＋ استفسار جديد</button></div><div id="supportConversationList" class="support-conversation-list"><p class="muted">جارٍ تحميل المحادثات…</p></div></aside><section id="supportThreadPanel" class="support-thread-panel"><div class="support-empty"><span>✉</span><b>مراسلات الأكاديمية</b><p>اختر محادثة سابقة أو ابدأ استفساراً جديداً.</p><button class="primary" onclick="supportNewConversation()">ابدأ استفساراً جديداً</button></div></section></div><p class="support-privacy-note">رسائلك خاصة بك وبفريق إدارة الأكاديمية، ولا تظهر للطلاب الآخرين.</p>');
- supportLoadConversationList().catch(supportShowError);supportPollTimer=setInterval(()=>{if(!document.getElementById('supportConversationList')){supportStopPolling();return}supportLoadConversationList().catch(()=>{});if(supportCurrentConversationId)supportLoadMessages(supportCurrentConversationId).catch(()=>{})},10000);
+ pageShell('اسأل الإدارة','أرسل استفسارك وتابع رد الإدارة من داخل الأكاديمية دون فتح البريد الإلكتروني.',(isAdmin()?'':'<div class="content-card" style="margin-bottom:12px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="primary" id="supportEnableStudentPushButton" type="button">🔔 تفعيل إشعارات الردود</button><small id="supportStudentPushStatus" aria-live="polite">فعّل الإشعارات ليصلك رد الإدارة حتى عند إغلاق الأكاديمية.</small></div></div>')+'<div class="support-layout"><aside class="support-list-panel"><div class="support-panel-heading"><b>محادثاتي</b><button class="secondary" onclick="supportNewConversation()">＋ استفسار جديد</button></div><div id="supportConversationList" class="support-conversation-list"><p class="muted">جارٍ تحميل المحادثات…</p></div></aside><section id="supportThreadPanel" class="support-thread-panel"><div class="support-empty"><span>✉</span><b>مراسلات الأكاديمية</b><p>اختر محادثة سابقة أو ابدأ استفساراً جديداً.</p><button class="primary" onclick="supportNewConversation()">ابدأ استفساراً جديداً</button></div></section></div><p class="support-privacy-note">رسائلك خاصة بك وبفريق إدارة الأكاديمية، ولا تظهر للطلاب الآخرين.</p>');
+ document.getElementById('supportEnableStudentPushButton')?.addEventListener('click',supportEnableStudentPush);supportLoadConversationList().catch(supportShowError);supportPollTimer=setInterval(()=>{if(!document.getElementById('supportConversationList')){supportStopPolling();return}supportLoadConversationList().catch(()=>{});if(supportCurrentConversationId)supportLoadMessages(supportCurrentConversationId).catch(()=>{})},10000);
 }
 function supportNewConversation(){
  if(!supportRequireLogin())return;supportCurrentConversationId=null;const p=document.getElementById('supportThreadPanel');if(!p)return;
