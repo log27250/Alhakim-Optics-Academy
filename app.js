@@ -495,7 +495,7 @@ function renderHome(){
    ${quick.map((x,i)=>`<button type="button" onclick="showPage('${esc(x.page)}')"><span class="shortcut-number">${i+1}</span><span class="shortcut-icon">${esc(x.icon||'▣')}</span><b>${esc(x.page==='library'?'المكتبة':x.label)}</b></button>`).join('')}
   </nav>
   <div class="home-admin-inquiry-row">
-   <button class="home-admin-inquiry" type="button" onclick="showPage('support')" aria-label="اسأل الإدارة"><span class="home-admin-inquiry-icon" aria-hidden="true">✉</span><span><b>اسأل الإدارة</b><small>مراسلة الإدارة داخل الأكاديمية</small></span><span class="home-admin-inquiry-arrow" aria-hidden="true">←</span></button>
+   <button class="home-admin-inquiry" type="button" onclick="${isAdmin() ? 'renderSupportAdmin()' : 'showPage(\'support\')'}" aria-label="${isAdmin() ? 'الاستفسارات' : 'اسأل الإدارة'}"><span class="home-admin-inquiry-icon" aria-hidden="true">✉</span><span><b>${isAdmin() ? 'الاستفسارات' : 'اسأل الإدارة'}</b><small>${isAdmin() ? 'متابعة رسائل الطلاب والرد عليها' : 'مراسلة الإدارة داخل الأكاديمية'}</small></span><span class="home-admin-inquiry-arrow" aria-hidden="true">←</span></button>
   </div>
   <section class="home-hero-banner home-hero-approved">
    ${homeImage(s.hero_image_url||'./assets/academy-hero.svg','رحلة تعليمية في علوم البصريات','home-hero-photo')}
@@ -564,7 +564,7 @@ function renderSupportCenter(){
 }
 function supportNewConversation(){
  if(!supportRequireLogin())return;supportCurrentConversationId=null;const p=document.getElementById('supportThreadPanel');if(!p)return;
- p.innerHTML='<div class="support-thread-head"><div><small>رسالة جديدة</small><h3>استفسار إلى الإدارة</h3></div><span class="support-status-pill">جديد</span></div><form class="support-compose" onsubmit="sendSupportMessage(event)"><label>عنوان الاستفسار<input id="supportSubject" maxlength="180" minlength="3" required placeholder="اكتب عنواناً مختصراً"></label><label>رسالتك<textarea id="supportMessageInput" rows="5" maxlength="5000" placeholder="اكتب رسالتك هنا…"></textarea></label><label class="support-attach-label">إرفاق صور (حتى 3 صور)<input id="supportImageInput" class="support-image-input" type="file" accept="image/jpeg,image/png,image/webp" multiple><small class="support-file-hint">JPG أو PNG أو WEBP — الحد الأقصى 5 ميجابايت للصورة</small></label><div class="support-compose-footer"><small id="supportSendStatus">ستصل رسالتك إلى لوحة الإدارة.</small><button class="primary" id="supportSendButton" type="submit">إرسال الرسالة ←</button></div></form>';
+ p.innerHTML='<div class="support-thread-head"><div><small>رسالة جديدة</small><h3>استفسار إلى الإدارة</h3></div><span class="support-status-pill">جديد</span></div><form class="support-compose" onsubmit="sendSupportMessage(event)"><label>عنوان الاستفسار<input id="supportSubject" maxlength="180" minlength="3" required placeholder="اكتب عنواناً مختصراً"></label><label>رسالتك<textarea id="supportMessageInput" rows="5" maxlength="5000" placeholder="اكتب رسالتك هنا…"></textarea></label><label class="support-attach-label">إرفاق صور (حتى 3 صور)<input id="supportImageInput" class="support-image-input" type="file" accept="image/jpeg,image/png,image/webp" multiple><small class="support-file-hint">JPG أو PNG أو WEBP — حتى 15 ميجابايت للصورة، وسيتم ضغطها تلقائياً قبل الإرسال</small></label><div class="support-compose-footer"><small id="supportSendStatus">ستصل رسالتك إلى لوحة الإدارة.</small><button class="primary" id="supportSendButton" type="submit">إرسال الرسالة ←</button></div></form>';
  document.getElementById('supportSubject')?.focus();
 }
 async function supportLoadConversationList(){
@@ -583,7 +583,7 @@ async function supportOpenConversation(id){
   const st={open:'جديدة',pending:'بانتظار الرد',answered:'تم الرد',closed:'مغلقة'}[c.status]||c.status;
   let h='<div class="support-thread-head"><div><small>'+(supportIsAdminView?esc(student):'مراسلة خاصة مع إدارة الأكاديمية')+'</small><h3>'+esc(c.subject)+'</h3></div><span class="support-status-pill '+esc(c.status)+'">'+esc(st)+'</span></div><div id="supportMessages" class="support-messages" aria-live="polite"></div>';
   if(c.status==='closed'&&!supportIsAdminView)h+='<div class="support-closed-note">تم إغلاق هذه المحادثة. يمكنك إنشاء استفسار جديد.</div>';
-  else h+='<form class="support-compose support-compose-reply" onsubmit="sendSupportMessage(event)"><label class="sr-only" for="supportMessageInput">اكتب رسالتك</label><textarea id="supportMessageInput" rows="3" maxlength="5000" placeholder="اكتب ردك هنا…"></textarea><label class="support-attach-label">إرفاق صور (حتى 3 صور)<input id="supportImageInput" class="support-image-input" type="file" accept="image/jpeg,image/png,image/webp" multiple><small class="support-file-hint">JPG أو PNG أو WEBP — الحد الأقصى 5 ميجابايت للصورة</small></label><div class="support-compose-footer"><small id="supportSendStatus">تُحفظ الرسائل داخل الأكاديمية.</small><button class="primary" id="supportSendButton" type="submit">إرسال ←</button></div></form>';
+  else h+='<form class="support-compose support-compose-reply" onsubmit="sendSupportMessage(event)"><label class="sr-only" for="supportMessageInput">اكتب رسالتك</label><textarea id="supportMessageInput" rows="3" maxlength="5000" placeholder="اكتب ردك هنا…"></textarea><label class="support-attach-label">إرفاق صور (حتى 3 صور)<input id="supportImageInput" class="support-image-input" type="file" accept="image/jpeg,image/png,image/webp" multiple><small class="support-file-hint">JPG أو PNG أو WEBP — حتى 15 ميجابايت للصورة، وسيتم ضغطها تلقائياً قبل الإرسال</small></label><div class="support-compose-footer"><small id="supportSendStatus">تُحفظ الرسائل داخل الأكاديمية.</small><button class="primary" id="supportSendButton" type="submit">إرسال ←</button></div></form>';
   if(supportIsAdminView)h+='<div class="support-admin-thread-actions"><button class="secondary" onclick="supportCloseConversation(\''+esc(id)+'\')">إغلاق المحادثة</button><button class="secondary" onclick="renderSupportAdmin()">العودة إلى جميع الرسائل</button></div>';
   p.innerHTML=h;await supportLoadMessages(id);await supportLoadConversationList();
  }catch(e){p.innerHTML='<div class="notice">'+esc(e.message)+'</div>'}
@@ -594,20 +594,35 @@ async function supportLoadMessages(id){
  if(!rows.length){box.innerHTML='<div class="support-list-empty">ابدأ المحادثة بكتابة رسالتك.</div>';return}
  const rendered=await Promise.all(rows.map(async row=>{const mine=String(row.sender_id)===String(session?.user?.id);const label=mine?(supportIsAdminView?'الإدارة':'أنت'):(supportIsAdminView?'الطالب':'إدارة الأكاديمية');const time=new Date(row.created_at).toLocaleString('ar-SD',{dateStyle:'short',timeStyle:'short'});const images=await Promise.all((Array.isArray(row.attachments)?row.attachments:[]).map(async file=>{try{const url=await supportSignedImageUrl(file.path);return '<a class="support-image-link" href="'+esc(url)+'" target="_blank" rel="noopener"><img class="support-message-image" src="'+esc(url)+'" alt="'+esc(file.name||'صورة مرفقة')+'" loading="lazy"></a>'}catch(e){console.warn('Unable to load support attachment',e);return '<small class="support-file-unavailable">تعذر تحميل الصورة المرفقة</small>'}}));return '<article class="support-message '+(mine?'is-mine':'is-other')+'"><small>'+label+'</small>'+(row.body?'<p>'+esc(row.body).replace(/\n/g,'<br>')+'</p>':'')+(images.length?'<div class="support-message-images">'+images.join('')+'</div>':'')+'<time>'+esc(time)+'</time></article>'}));box.innerHTML=rendered.join('');box.scrollTop=box.scrollHeight;
 }
+async function supportPrepareImage(file){
+ if(!window.createImageBitmap||!document.createElement('canvas').toBlob)return file;
+ let bitmap;try{bitmap=await createImageBitmap(file)}catch(_){return file}
+ try{
+  let scale=Math.min(1,1440/Math.max(bitmap.width,bitmap.height));
+  for(let pass=0;pass<3;pass++){
+   const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+   const ctx=canvas.getContext('2d',{alpha:false});ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+   for(const quality of [0.78,0.68,0.58]){
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',quality));
+    if(blob&&blob.size<=4.7*1024*1024)return new File([blob],(String(file.name||'image').replace(/\.[^.]+$/,'')||'image')+'.webp',{type:'image/webp',lastModified:Date.now()});
+   }
+   scale*=0.78;
+  }
+  throw Error('تعذر ضغط الصورة إلى الحجم المناسب. اختر صورة أصغر.');
+ }finally{if(bitmap.close)bitmap.close()}
+}
 async function supportUploadImages(conversationId,files){
  const chosen=Array.from(files||[]);if(chosen.length>3)throw Error('يمكن إرفاق 3 صور كحد أقصى في الرسالة الواحدة.');
- const uploaded=[];
- for(let i=0;i<chosen.length;i++){
-  const file=chosen[i];if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('نوع الصورة غير مدعوم. استخدم JPG أو PNG أو WEBP.');
-  if(file.size>5*1024*1024)throw Error('حجم كل صورة يجب ألا يتجاوز 5 ميجابايت.');
-  const safeName=String(file.name||'image').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-90)||'image';
+ const prepared=await Promise.all(chosen.map(async(file)=>{if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('نوع الصورة غير مدعوم. استخدم JPG أو PNG أو WEBP.');if(file.size>15*1024*1024)throw Error('حجم الصورة الأصلية يجب ألا يتجاوز 15 ميجابايت.');return await supportPrepareImage(file)}));
+ return await Promise.all(prepared.map(async(file,i)=>{
+  if(file.size>5*1024*1024)throw Error('حجم الصورة بعد الضغط ما زال أكبر من 5 ميجابايت.');
+  const safeName=String(file.name||'image.webp').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-90)||'image.webp';
   const path=conversationId+'/'+session.user.id+'/'+Date.now()+'-'+i+'-'+safeName;
   const encoded=path.split('/').map(encodeURIComponent).join('/');
   const response=await authorizedFetch(SUPABASE_URL+'/storage/v1/object/academy-support-attachments/'+encoded,{method:'POST',headers:{'Content-Type':file.type,'x-upsert':'false'},body:file});
   if(!response.ok){const data=await response.json().catch(()=>({}));throw Error(data.message||data.error||'تعذر رفع الصورة ('+response.status+').')}
-  uploaded.push({path,name:file.name||safeName,type:file.type,size:file.size});
- }
- return uploaded;
+  return {path,name:safeName,type:file.type,size:file.size};
+ }));
 }
 async function supportSignedImageUrl(path){
  const encoded=String(path).split('/').map(encodeURIComponent).join('/');
