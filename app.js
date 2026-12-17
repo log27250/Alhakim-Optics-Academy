@@ -552,6 +552,33 @@ function renderOpticsAI(){
 
 /* Internal academy chat; authorization and student privacy are enforced by Supabase RLS. */
 let supportCurrentConversationId=null,supportPollTimer=null,supportIsAdminView=false;
+const ACADEMY_PUSH_VAPID_PUBLIC_KEY='BFla4tqv_EfyXJXKMg4j5Rh1WYWvl9eWSvVDJ21ZSvAkQNf29n0jOIr8A-NaAA-wYDHFhbdWeQwB8_evGE2d8tw';
+function academyPushBase64UrlToBytes(value){const pad='='.repeat((4-value.length%4)%4);const raw=atob((value+pad).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0))}
+async function supportEnableOwnerPush(){
+ const button=document.getElementById('supportEnablePushButton'),status=document.getElementById('supportPushStatus');
+ const say=t=>{if(status)status.textContent=t};
+ if(!isAdmin()||String(session?.user?.email||'').toLowerCase()!=='alhakimoptic@gmail.com'){say('هذه الميزة مخصصة لمالك الأكاديمية.');return}
+ if(!('serviceWorker'in navigator)||!('PushManager'in window)){say('المتصفح لا يدعم إشعارات Push. افتح الأكاديمية من Chrome وثبّتها كتطبيق.');return}
+ if(!('Notification'in window)){say('الإشعارات غير مدعومة على هذا الجهاز.');return}
+ try{
+  if(button)button.disabled=true;
+  const permission=await Notification.requestPermission();
+  if(permission!=='granted'){say('لم يتم السماح بالإشعارات. فعّلها من إعدادات الهاتف ثم أعد المحاولة.');return}
+  const registration=await navigator.serviceWorker.ready;
+  let subscription=await registration.pushManager.getSubscription();
+  if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:academyPushBase64UrlToBytes(ACADEMY_PUSH_VAPID_PUBLIC_KEY)});
+  const json=subscription.toJSON();
+  const response=await authorizedFetch(SUPABASE_URL+'/rest/v1/academy_owner_push_subscriptions?on_conflict=endpoint',{
+   method:'POST',
+   headers:{Prefer:'resolution=merge-duplicates,return=minimal'},
+   body:JSON.stringify({owner_id:session.user.id,endpoint:json.endpoint,p256dh:json.keys?.p256dh,auth:json.keys?.auth,subscription:json,updated_at:new Date().toISOString()})
+  });
+  if(!response.ok){const detail=await response.text();throw Error('تعذر حفظ اشتراك الإشعارات ('+response.status+'): '+detail.slice(0,160))}
+  say('تم ربط هذا الهاتف بإشعارات الأكاديمية. نكمل الآن إعداد إرسال التنبيه عند وصول استفسار جديد.');
+ }catch(error){say(error.message||'تعذر تفعيل الإشعارات.')}
+ finally{if(button)button.disabled=false}
+}
+
 function supportStopPolling(){if(supportPollTimer){clearInterval(supportPollTimer);supportPollTimer=null}}
 function supportApi(table,method='GET',query='',payload=null){
  return authorizedFetch(SUPABASE_URL+'/rest/v1/'+table+(query?'?'+query:''),{method,headers:{Prefer:method==='POST'?'return=representation':'return=minimal'},body:payload===null?undefined:JSON.stringify(payload)}).then(async r=>{const b=await r.json().catch(()=>null);if(!r.ok)throw Error(b?.message||b?.details||b?.hint||'تعذر تنفيذ طلب المراسلات ('+r.status+').');return b});
@@ -663,8 +690,8 @@ function supportShowError(e){const l=document.getElementById('supportConversatio
 async function renderSupportAdmin(){
  supportStopPolling();supportIsAdminView=true;supportCurrentConversationId=null;if(!isAdmin()){pageShell('رسائل الطلاب','هذه الصفحة مخصصة للإدارة.','<div class="notice">لا تملك صلاحية الوصول إلى رسائل الطلاب.</div>');return}
  if(!session?.user?.id){pageShell('رسائل الطلاب','سجّل الدخول بحساب الإدارة.','<button class="primary" onclick="showPage(\'accounts\')">تسجيل الدخول</button>');return}
- pageShell('الاستفسارات','استقبل استفسارات الطلاب ورد عليهم مباشرة من داخل الأكاديمية.','<div class="support-layout support-admin-layout"><aside class="support-list-panel"><div class="support-panel-heading"><b>الاستفسارات</b><button class="secondary" onclick="supportLoadConversationList()">تحديث ↻</button></div><div id="supportConversationList" class="support-conversation-list"><p class="muted">جارٍ تحميل الرسائل…</p></div></aside><section id="supportThreadPanel" class="support-thread-panel"><div class="support-empty"><span>✉</span><b>صندوق الاستفسارات</b><p>اختر استفساراً لعرضه والرد عليه.</p></div></section></div>');
- try{await supportLoadConversationList()}catch(e){supportShowError(e)}
+ pageShell('الاستفسارات','استقبل استفسارات الطلاب ورد عليهم مباشرة من داخل الأكاديمية.','<div class="content-card" style="margin-bottom:12px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="primary" id="supportEnablePushButton" type="button">🔔 تفعيل إشعارات الهاتف</button><small id="supportPushStatus" aria-live="polite">فعّل الإشعارات على هاتف المالك لاستقبال التنبيهات.</small></div></div><div class="support-layout support-admin-layout"><aside class="support-list-panel"><div class="support-panel-heading"><b>الاستفسارات</b><button class="secondary" onclick="supportLoadConversationList()">تحديث ↻</button></div><div id="supportConversationList" class="support-conversation-list"><p class="muted">جارٍ تحميل الرسائل…</p></div></aside><section id="supportThreadPanel" class="support-thread-panel"><div class="support-empty"><span>✉</span><b>صندوق الاستفسارات</b><p>اختر استفساراً لعرضه والرد عليه.</p></div></section></div>');
+ document.getElementById('supportEnablePushButton')?.addEventListener('click',supportEnableOwnerPush);try{await supportLoadConversationList()}catch(e){supportShowError(e)}
  supportPollTimer=setInterval(()=>{if(!document.getElementById('supportConversationList')){supportStopPolling();return}supportLoadConversationList().catch(()=>{});if(supportCurrentConversationId)supportLoadMessages(supportCurrentConversationId).catch(()=>{})},10000);
 }
 async function supportCloseConversation(id){if(!supportIsAdminView||!isAdmin()||!confirm('هل تريد إغلاق هذه المحادثة؟'))return;try{await supportApi('academy_support_conversations','PATCH','id=eq.'+encodeURIComponent(id),{status:'closed',updated_at:new Date().toISOString()});await supportOpenConversation(id)}catch(e){alert(e.message)}}
