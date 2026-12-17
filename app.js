@@ -494,6 +494,11 @@ function renderHome(){
   <nav class="home-shortcuts home-shortcuts-approved" aria-label="روابط الأكاديمية">
    ${quick.map((x,i)=>`<button type="button" onclick="showPage('${esc(x.page)}')"><span class="shortcut-number">${i+1}</span><span class="shortcut-icon">${esc(x.icon||'▣')}</span><b>${esc(x.page==='library'?'المكتبة':x.label)}</b></button>`).join('')}
   </nav>
+  <div class="home-admin-inquiry-row">
+   <a class="home-admin-inquiry" href="mailto:alhakimoptic@gmail.com?subject=%D8%A7%D8%B3%D8%AA%Dفس%D8%A7%D8%B1%20%D9%84%D8%A5%D8%AF%D8%A7%D8%B1%D8%A9%20%D8%A3%D9%83%D8%A7%D8%AF%D9%8A%D9%85%D9%8A%D8%A9%20%D8%A7%D9%84%D8%AD%D9%83%D9%8A%D9%85" aria-label="اسأل الإدارة">
+    <span class="home-admin-inquiry-icon" aria-hidden="true">✉</span><span><b>اسأل الإدارة</b><small>أرسل استفسارك إلى إدارة الأكاديمية</small></span><span class="home-admin-inquiry-arrow" aria-hidden="true">←</span>
+   </a>
+  </div>
   <section class="home-hero-banner home-hero-approved">
    ${homeImage(s.hero_image_url||'./assets/academy-hero.svg','رحلة تعليمية في علوم البصريات','home-hero-photo')}
    <div class="home-hero-overlay"><h1>${esc(s.welcome_title)}</h1><p>${esc(s.welcome_subtitle)}</p><button type="button" onclick="showPage('departments')">ابدأ رحلتك التعليمية الآن ←</button></div>
