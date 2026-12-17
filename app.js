@@ -62,10 +62,10 @@ async function refreshAuthSession(){
  return authRefreshPromise;
 }
 async function authorizedFetch(url,options={}){
- let response=await fetch(url,{...options,headers:{...(options.headers||{}),...authHeaders()}});
+ let response=await fetch(url,{...options,headers:{...authHeaders(),...(options.headers||{})}});
  if(response.status===401&&session?.refresh_token){
   await refreshAuthSession();
-  response=await fetch(url,{...options,headers:{...(options.headers||{}),...authHeaders()}});
+  response=await fetch(url,{...options,headers:{...authHeaders(),...(options.headers||{})}});
  }
  return response;
 }
