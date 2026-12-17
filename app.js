@@ -571,6 +571,7 @@ async function supportLoadConversationList(){
  const list=document.getElementById('supportConversationList');if(!list||!session?.user?.id)return;
  const params=['select=id,student_id,subject,category,status,last_message_at'];if(!supportIsAdminView)params.push('student_id=eq.'+encodeURIComponent(session.user.id));params.push('order=last_message_at.desc','limit=100');const q=params.join('&');
  const rows=await supportApi('academy_support_conversations','GET',q);let names=new Map();
+ if(rows.length)await supportMarkDelivered(rows.map(row=>row.id));
  if(supportIsAdminView&&rows.length){const ids=[...new Set(rows.map(x=>x.student_id).filter(Boolean))];if(ids.length){try{const ps=await supportApi('profiles','GET','select=id,full_name,email&id=in.('+ids.join(',')+')');names=new Map(ps.map(x=>[String(x.id),x.full_name||x.email||'طالب']))}catch(error){console.warn('Student names unavailable in support inbox; showing fallback labels:',error)}}}
  if(!rows.length){list.innerHTML='<div class="support-list-empty">لا توجد محادثات حتى الآن.</div>';return}
  list.innerHTML=rows.map(row=>{const st={open:'جديدة',pending:'بانتظار الرد',answered:'تم الرد',closed:'مغلقة'}[row.status]||row.status;return '<button class="support-conversation-item'+(String(row.id)===String(supportCurrentConversationId)?' is-active':'')+'" onclick="supportOpenConversation(\''+esc(row.id)+'\')"><span class="support-conversation-avatar">'+(supportIsAdminView?'👤':'✉')+'</span><span class="support-conversation-copy"><b>'+esc(supportIsAdminView?(names.get(row.student_id)||'طالب'):row.subject)+'</b><small>'+esc(supportIsAdminView?row.subject:st)+'</small></span><span class="support-conversation-state '+esc(row.status)+'">'+esc(st)+'</span></button>'}).join('');
@@ -588,11 +589,23 @@ async function supportOpenConversation(id){
   p.innerHTML=h;await supportLoadMessages(id);await supportLoadConversationList();
  }catch(e){p.innerHTML='<div class="notice">'+esc(e.message)+'</div>'}
 }
+async function supportMarkDelivered(conversationIds){
+ const ids=[...new Set((conversationIds||[]).filter(Boolean).map(String))];if(!ids.length||!session?.user?.id)return;
+ try{await supportApi('academy_support_messages','PATCH','conversation_id=in.('+ids.map(encodeURIComponent).join(',')+')&sender_id=neq.'+encodeURIComponent(session.user.id)+'&delivered_at=is.null',{delivered_at:new Date().toISOString()})}catch(e){console.warn('Support delivery receipt could not be saved:',e)}
+}
+async function supportMarkRead(conversationId){
+ if(!conversationId||!session?.user?.id)return;
+ try{const now=new Date().toISOString();await supportApi('academy_support_messages','PATCH','conversation_id=eq.'+encodeURIComponent(conversationId)+'&sender_id=neq.'+encodeURIComponent(session.user.id)+'&read_at=is.null',{delivered_at:now,read_at:now})}catch(e){console.warn('Support read receipt could not be saved:',e)}
+}
 async function supportLoadMessages(id){
  const box=document.getElementById('supportMessages');if(!box)return;
- const rows=await supportApi('academy_support_messages','GET','select=id,sender_id,body,attachments,created_at&conversation_id=eq.'+encodeURIComponent(id)+'&order=created_at.asc&limit=500');
+ const query='select=id,sender_id,body,attachments,created_at,delivered_at,read_at&conversation_id=eq.'+encodeURIComponent(id)+'&order=created_at.asc&limit=500';
+ let rows=await supportApi('academy_support_messages','GET',query);
  if(!rows.length){box.innerHTML='<div class="support-list-empty">ابدأ المحادثة بكتابة رسالتك.</div>';return}
- const rendered=await Promise.all(rows.map(async row=>{const mine=String(row.sender_id)===String(session?.user?.id);const label=mine?(supportIsAdminView?'الإدارة':'أنت'):(supportIsAdminView?'الطالب':'إدارة الأكاديمية');const time=new Date(row.created_at).toLocaleString('ar-SD',{dateStyle:'short',timeStyle:'short'});const images=await Promise.all((Array.isArray(row.attachments)?row.attachments:[]).map(async file=>{try{const url=await supportSignedImageUrl(file.path);return '<a class="support-image-link" href="'+esc(url)+'" target="_blank" rel="noopener"><img class="support-message-image" src="'+esc(url)+'" alt="'+esc(file.name||'صورة مرفقة')+'" loading="lazy"></a>'}catch(e){console.warn('Unable to load support attachment',e);return '<small class="support-file-unavailable">تعذر تحميل الصورة المرفقة</small>'}}));return '<article class="support-message '+(mine?'is-mine':'is-other')+'"><small>'+label+'</small>'+(row.body?'<p>'+esc(row.body).replace(/\n/g,'<br>')+'</p>':'')+(images.length?'<div class="support-message-images">'+images.join('')+'</div>':'')+'<time>'+esc(time)+'</time></article>'}));box.innerHTML=rendered.join('');box.scrollTop=box.scrollHeight;
+ await supportMarkRead(id);
+ const now=new Date().toISOString();
+ rows=rows.map(row=>String(row.sender_id)!==String(session?.user?.id)?{...row,delivered_at:row.delivered_at||now,read_at:row.read_at||now}:row);
+ const rendered=await Promise.all(rows.map(async row=>{const mine=String(row.sender_id)===String(session?.user?.id);const label=mine?(supportIsAdminView?'الإدارة':'أنت'):(supportIsAdminView?'الطالب':'إدارة الأكاديمية');const time=new Date(row.created_at).toLocaleString('ar-SD',{dateStyle:'short',timeStyle:'short'});const images=await Promise.all((Array.isArray(row.attachments)?row.attachments:[]).map(async file=>{try{const url=await supportSignedImageUrl(file.path);return '<a class="support-image-link" href="'+esc(url)+'" target="_blank" rel="noopener"><img class="support-message-image" src="'+esc(url)+'" alt="'+esc(file.name||'صورة مرفقة')+'" loading="lazy"></a>'}catch(e){console.warn('Unable to load support attachment',e);return '<small class="support-file-unavailable">تعذر تحميل الصورة المرفقة</small>'}}));let receipt='';if(mine){const state=row.read_at?'read':row.delivered_at?'delivered':'sent';const text=state==='read'?'مقروءة':state==='delivered'?'تم الاستلام':'تم الإرسال';receipt='<span class="support-message-receipt '+state+'" aria-label="'+text+'">'+(state==='read'?'✓✓':state==='delivered'?'✓✓':'✓')+' '+text+'</span>'}return '<article class="support-message '+(mine?'is-mine':'is-other')+'"><small>'+label+'</small>'+(row.body?'<p>'+esc(row.body).replace(/\n/g,'<br>')+'</p>':'')+(images.length?'<div class="support-message-images">'+images.join('')+'</div>':'')+'<time>'+esc(time)+'</time>'+receipt+'</article>'}));box.innerHTML=rendered.join('');box.scrollTop=box.scrollHeight;
 }
 async function supportPrepareImage(file){
  if(!window.createImageBitmap||!document.createElement('canvas').toBlob)return file;
@@ -643,8 +656,8 @@ async function sendSupportMessage(event){
   const attachments=await supportUploadImages(id,files);
   await supportApi('academy_support_messages','POST','select=id',[{conversation_id:id,sender_id:session.user.id,body:message||'صورة مرفقة',attachments}]);
   await supportApi('academy_support_conversations','PATCH','id=eq.'+encodeURIComponent(id),{status:supportIsAdminView?'answered':'pending',updated_at:new Date().toISOString(),last_message_at:new Date().toISOString()});
-  if(input)input.value='';if(fileInput)fileInput.value='';if(!document.getElementById('supportMessages'))await supportOpenConversation(id);else await supportLoadMessages(id);await supportLoadConversationList();if(status)status.textContent='تم إرسال الرسالة وحفظ المرفقات داخل الأكاديمية.';
- }catch(e){if(status)status.textContent=e.message||'تعذر إرسال الرسالة.'}finally{if(button)button.disabled=false}
+  if(input)input.value='';if(fileInput)fileInput.value='';if(!document.getElementById('supportMessages'))await supportOpenConversation(id);else{document.querySelectorAll('.support-message-failed').forEach(node=>node.remove());await supportLoadMessages(id);}await supportLoadConversationList();if(status)status.textContent='تم إرسال الرسالة وحفظ المرفقات داخل الأكاديمية.';
+ }catch(e){if(status)status.textContent='لم يتم الإرسال: '+(e.message||'تعذر إرسال الرسالة.');const box=document.getElementById('supportMessages');if(box){box.querySelectorAll('.support-message-failed').forEach(node=>node.remove());const failed=document.createElement('article');failed.className='support-message is-mine support-message-failed';failed.innerHTML='<small>'+(supportIsAdminView?'الإدارة':'أنت')+'</small>'+(message?'<p>'+esc(message).replace(/\n/g,'<br>')+'</p>':files.length?'<p>صورة مرفقة</p>':'')+'<span class="support-message-receipt failed">⚠ لم يتم الإرسال</span>';box.appendChild(failed);box.scrollTop=box.scrollHeight}}finally{if(button)button.disabled=false}
 }
 function supportShowError(e){const l=document.getElementById('supportConversationList');if(l)l.innerHTML='<div class="notice">تعذر تحميل المحادثات: '+esc(e.message)+'</div>'}
 async function renderSupportAdmin(){
