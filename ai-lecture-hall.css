@@ -105,3 +105,39 @@
 /* Bilingual free narration preview: presentation-only, no teacher portrait or identity panel. */
 .ai-classroom-main{grid-template-columns:minmax(0,1fr)!important}
 .ai-classroom-teacher{display:none!important}
+
+
+/* Compact 16:9 teaching slides: short bilingual points + visual guide */
+.ai-classroom-screen{background:#0b2135}
+.ai-classroom-slide{aspect-ratio:16/9;min-height:0;height:auto;margin:clamp(8px,1.4vw,14px);padding:clamp(12px,2vw,22px);gap:8px;justify-content:flex-start}
+.ai-slide-heading{padding-bottom:7px}
+.ai-slide-heading h3{margin:5px 0 0;font-size:clamp(15px,2vw,23px)}
+.ai-slide-body{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(115px,.8fr);align-items:stretch;gap:12px;min-height:0;padding:7px 0;flex:1}
+.ai-slide-points{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:center;min-width:0}
+.ai-slide-language{min-width:0;padding:10px 12px;border-radius:10px;background:#f0f5f8}
+.ai-slide-language>b{display:block;margin-bottom:7px;color:#17647b;font-size:clamp(9px,1vw,11px);letter-spacing:.03em}
+.ai-slide-language ul{margin:0;padding-inline-start:18px}
+.ai-slide-language li{margin:0 0 6px;color:#253f53;font-size:clamp(10px,1.2vw,14px);line-height:1.55}
+.ai-slide-language-en{direction:ltr;text-align:left}
+.ai-slide-language-ar{direction:rtl;text-align:right}
+.ai-slide-visual{display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:10px;border:1px solid #d7e5eb;border-radius:12px;background:linear-gradient(145deg,#e9f4f7,#f8fbfc);text-align:center}
+.ai-slide-visual>span{font-size:9px;font-weight:800;letter-spacing:.12em;color:#27748a}
+.ai-slide-eye{display:grid;place-items:center;width:58px;height:58px;border:2px solid #28758a;border-radius:50%;background:#d7edf1;color:#17647b;font-size:30px;box-shadow:inset 0 0 0 7px #f8fbfc}
+.ai-slide-visual p{margin:0;color:#35576a;font-size:clamp(9px,1vw,12px);line-height:1.5}
+.ai-slide-visual-minimal .ai-slide-eye{opacity:.65}
+.ai-classroom-slide footer{padding-top:6px;font-size:9px}
+.ai-classroom:fullscreen .ai-classroom-slide{aspect-ratio:16/9;max-height:calc(100vh - 190px)}
+@media(max-width:640px){
+ .ai-classroom-slide{aspect-ratio:16/9;min-height:0;margin:7px;padding:10px;gap:5px}
+ .ai-slide-heading{padding-bottom:5px}
+ .ai-slide-heading h3{font-size:14px;line-height:1.25}
+ .ai-slide-body{grid-template-columns:minmax(0,1fr) 88px;gap:6px;padding:4px 0}
+ .ai-slide-points{grid-template-columns:1fr;gap:5px}
+ .ai-slide-language{padding:6px 8px}
+ .ai-slide-language>b{font-size:8px;margin-bottom:3px}
+ .ai-slide-language li{font-size:9px;line-height:1.35;margin-bottom:3px}
+ .ai-slide-visual{padding:5px;gap:5px}
+ .ai-slide-eye{width:38px;height:38px;font-size:21px}
+ .ai-slide-visual p{font-size:8px;line-height:1.3}
+ .ai-classroom-slide footer{padding-top:4px;font-size:8px}
+}
