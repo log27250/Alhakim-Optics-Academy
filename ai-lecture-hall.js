@@ -49,7 +49,7 @@
   function renderPlayer(lesson){
     const video=videoFor(lesson.id);
     if(video?.video_url){
-      const url=/^https?:\\/\\//i.test(video.video_url)?video.video_url:'';
+      const url=(String(video.video_url||'').startsWith('https://')||String(video.video_url||'').startsWith('http://'))?video.video_url:'';
       if(!url)return '<div class="notice">رابط الفيديو غير صالح.</div>';
       return '<div class="ai-hall-player-wrap"><video class="ai-hall-player" controls playsinline preload="metadata" src="'+safe(url)+'"></video><div class="ai-hall-video-meta"><span>🎓 المعلم: د. لقمان بابكر</span></div></div>';
     }
