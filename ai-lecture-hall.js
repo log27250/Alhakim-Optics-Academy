@@ -51,10 +51,10 @@
     if(video?.video_url){
       const url=(String(video.video_url||'').startsWith('https://')||String(video.video_url||'').startsWith('http://'))?video.video_url:'';
       if(!url)return '<div class="notice">رابط الفيديو غير صالح.</div>';
-      return '<div class="ai-hall-player-wrap"><video class="ai-hall-player" controls playsinline preload="metadata" src="'+safe(url)+'"></video><div class="ai-hall-video-meta"><span>🎓 المعلم: د. لقمان بابكر</span></div></div>';
+      return '<div class="ai-hall-player-wrap"><video class="ai-hall-player" controls playsinline preload="metadata" src="'+safe(url)+'"></video><div class="ai-hall-video-meta"><span>المحاضر: د. لقمان بابكر</span></div></div>';
     }
     const slides=lessonSlideText(lesson),first=slides[0]||{};
-    return '<div class="ai-slide-player"><div class="ai-slide-stage"><div class="ai-slide-teacher"><img src="./assets/founder-photo.jpg" alt="د. لقمان بابكر"><b>د. لقمان بابكر</b><small>المعلم</small></div><div class="ai-slide-content"><small>HAKIM OPTICS ACADEMY</small><h3>'+safe(lesson.title_en||'')+'</h3><p class="ai-slide-en">'+safe(first.en)+'</p><p class="ai-slide-ar">'+safe(first.ar)+'</p></div></div><div class="ai-slide-controls"><button type="button" onclick="window.aiSlidePrev()">السابق</button><span id="aiSlideCounter">1 / '+slides.length+'</span><button type="button" onclick="window.aiSlideNext()">التالي</button><button type="button" class="ai-slide-speak" onclick="window.aiSlideSpeak()">🔊 استمع للشرح</button><button type="button" onclick="window.aiSlideStop()">إيقاف الصوت</button></div><p class="ai-slide-free-note">قراءة صوتية مجانية من أصوات الجهاز، دون اشتراك أو إنتاج فيديو مدفوع. توفر الأصوات يعتمد على الهاتف والمتصفح.</p></div>';
+    return '<section class="ai-classroom" aria-label="قاعة المحاضرة"><header class="ai-classroom-top"><div class="ai-classroom-brand"><b>أكاديمية الحكيم</b><small>لعلوم البصريات</small></div><h2>'+safe(lesson.title_ar||lesson.title_en||'المحاضرة')+'</h2><span class="ai-classroom-tag">قاعة المحاضرات</span></header><div class="ai-classroom-main"><aside class="ai-classroom-teacher"><img src="./assets/founder-photo.jpg" alt="د. لقمان بابكر"><div><b>المحاضر: د. لقمان بابكر</b><small>أكاديمية الحكيم لعلوم البصريات</small></div></aside><div class="ai-classroom-screen"><div class="ai-classroom-slide"><div class="ai-slide-heading"><small>HAKIM OPTICS ACADEMY</small><h3>'+safe(lesson.title_en||lesson.title_ar||'')+'</h3></div><div class="ai-slide-body"><p class="ai-slide-en">'+safe(first.en)+'</p><p class="ai-slide-ar">'+safe(first.ar)+'</p></div><footer>أكاديمية الحكيم لعلوم البصريات</footer></div><div class="ai-classroom-media-controls"><button type="button" onclick="window.aiSlideToggleFullscreen()" title="ملء الشاشة">⛶ ملء الشاشة</button><button type="button" onclick="window.aiSlideSpeak()">🔊 تشغيل الصوت</button><button type="button" onclick="window.aiSlideStop()">■ إيقاف الصوت</button></div></div></div><div class="ai-classroom-bottom"><div class="ai-classroom-nav"><button type="button" onclick="window.aiSlidePrev()">❮</button><b>الشريحة <span id="aiSlideCounter">1 / '+slides.length+'</span></b><button type="button" onclick="window.aiSlideNext()">❯</button></div><div class="ai-classroom-playback"><button type="button" onclick="window.aiSlideSpeak()">▶ تشغيل / قراءة الشريحة</button><button type="button" onclick="window.aiSlideStop()">Ⅱ إيقاف مؤقت</button><button type="button" onclick="window.aiSlidePrev()">↶ السابقة</button><button type="button" onclick="window.aiSlideNext()">التالية ↷</button></div><div class="ai-classroom-volume">🔊 <span>الصوت من جهازك</span></div></div><p class="ai-slide-free-note">عرض شرائح وصوت قراءة مجاني من الهاتف أو المتصفح، دون اشتراك أو إنتاج فيديو مدفوع.</p></section>';
   }
   async function renderAiLectureHall(deptCode,lessonId){
     selectedDepartment=deptCode||selectedDepartment;
@@ -146,10 +146,18 @@
     };
   }
   let activeSlideIndex=0,activeSlides=[];
-  function updateSlide(){const stage=document.querySelector('.ai-slide-player');if(!stage)return;const slide=activeSlides[activeSlideIndex]||{};const en=stage.querySelector('.ai-slide-en'),ar=stage.querySelector('.ai-slide-ar');if(en)en.textContent=slide.en||'';if(ar)ar.textContent=slide.ar||'';const c=stage.querySelector('#aiSlideCounter');if(c)c.textContent=(activeSlideIndex+1)+' / '+activeSlides.length}
+  function updateSlide(){
+    const stage=document.querySelector('.ai-classroom');if(!stage)return;
+    const slide=activeSlides[activeSlideIndex]||{};
+    const en=stage.querySelector('.ai-slide-en'),ar=stage.querySelector('.ai-slide-ar');
+    if(en)en.textContent=slide.en||'';if(ar)ar.textContent=slide.ar||'';
+    const c=stage.querySelector('#aiSlideCounter');if(c)c.textContent=(activeSlideIndex+1)+' / '+activeSlides.length;
+    const title=stage.querySelector('.ai-slide-heading h3');if(title&&activeSlideIndex===0)title.textContent=title.textContent||'';
+  }
   window.aiSlideNext=()=>{if(!activeSlides.length)return;activeSlideIndex=Math.min(activeSlideIndex+1,activeSlides.length-1);window.speechSynthesis?.cancel();updateSlide()};
   window.aiSlidePrev=()=>{if(!activeSlides.length)return;activeSlideIndex=Math.max(0,activeSlideIndex-1);window.speechSynthesis?.cancel();updateSlide()};
   window.aiSlideStop=()=>window.speechSynthesis?.cancel();
+  window.aiSlideToggleFullscreen=()=>{const el=document.querySelector('.ai-classroom');if(!el)return;if(document.fullscreenElement)document.exitFullscreen?.();else el.requestFullscreen?.()};
   window.aiSlideSpeak=()=>{if(!('speechSynthesis' in window)){alert('القراءة الصوتية غير مدعومة في هذا المتصفح.');return}window.speechSynthesis.cancel();const x=activeSlides[activeSlideIndex]||{},parts=[];if(x.en){const u=new SpeechSynthesisUtterance(x.en);u.lang='en-US';parts.push(u)}if(x.ar){const u=new SpeechSynthesisUtterance(x.ar);u.lang='ar';parts.push(u)}const next=i=>{if(i<parts.length){parts[i].onend=()=>next(i+1);window.speechSynthesis.speak(parts[i])}};next(0)};
   window.aiHallOpenDepartment=code=>{selectedDepartment=code||'';selectedLesson='';renderAiLectureHall()};
   window.aiHallOpenLesson=id=>{selectedLesson=id||'';const d=(DB?.departments||[]).find(x=>String(x.code)===String(selectedDepartment));const l=d&&lessonsFor(d).find(x=>String(x.id)===String(selectedLesson));activeSlideIndex=0;activeSlides=l?lessonSlideText(l):[];renderAiLectureHall(selectedDepartment,selectedLesson)};
