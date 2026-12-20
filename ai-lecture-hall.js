@@ -48,7 +48,7 @@
   }
   function renderNarrationPlayers(video){
     const en=video?.narration_en_url,ar=video?.narration_ar_url;
-    if(!en&&!ar)return '<div class="ai-generated-audio"><p>التعليق الصوتي الرجالي المولّد لم يُضف بعد لهذه المحاضرة.</p></div>';
+    if(!en&&!ar)return '<div class="ai-generated-audio"><p>التعليق الصوتي المباشر المجاني يستخدم الأصوات المتاحة على جهازك. لا يرسل نص المحاضرة إلى خدمة مدفوعة ولا ينشئ ملف MP3.</p><small>اضغط تشغيل الشرح الصوتي لقراءة الشرائح بالإنجليزية ثم العربية.</small></div>';
     return '<div class="ai-generated-audio">'+(en?'<label>الشرح باللغة الإنجليزية</label><audio controls preload="none" src="'+safe(en)+'"></audio>':'')+(ar?'<label>الشرح باللغة العربية</label><audio controls preload="none" src="'+safe(ar)+'"></audio>':'')+'</div>';
   }
   function renderPlayer(lesson){
@@ -56,10 +56,10 @@
     if(video?.video_url){
       const url=(String(video.video_url||'').startsWith('https://')||String(video.video_url||'').startsWith('http://'))?video.video_url:'';
       if(!url)return '<div class="notice">رابط الفيديو غير صالح.</div>';
-      return '<div class="ai-hall-player-wrap"><video class="ai-hall-player" controls playsinline preload="metadata" src="'+safe(url)+'"></video><div class="ai-hall-video-meta"><span>المحاضر: د. لقمان بابكر</span></div>'+renderNarrationPlayers(video)+'</div>';
+      return '<div class="ai-hall-player-wrap"><video class="ai-hall-player" controls playsinline preload="metadata" src="'+safe(url)+'"></video>'+renderNarrationPlayers(video)+'</div>';
     }
     const slides=lessonSlideText(lesson),first=slides[0]||{};
-    return '<section class="ai-classroom" aria-label="قاعة المحاضرة"><header class="ai-classroom-top"><div class="ai-classroom-brand"><b>أكاديمية الحكيم</b><small>لعلوم البصريات</small></div><h2>'+safe(lesson.title_ar||lesson.title_en||'المحاضرة')+'</h2><span class="ai-classroom-tag">قاعة المحاضرات</span></header><div class="ai-classroom-main"><aside class="ai-classroom-teacher"><img src="./assets/founder-photo.jpg" alt="د. لقمان بابكر"><div><b>المحاضر: د. لقمان بابكر</b><small>أكاديمية الحكيم لعلوم البصريات</small></div></aside><div class="ai-classroom-screen"><div class="ai-classroom-slide"><div class="ai-slide-heading"><small>HAKIM OPTICS ACADEMY</small><h3>'+safe(lesson.title_en||lesson.title_ar||'')+'</h3></div><div class="ai-slide-body"><p class="ai-slide-en">'+safe(first.en)+'</p><p class="ai-slide-ar">'+safe(first.ar)+'</p></div><footer>أكاديمية الحكيم لعلوم البصريات</footer></div><div class="ai-classroom-media-controls"><button type="button" onclick="window.aiSlideToggleFullscreen()" title="ملء الشاشة">⛶ ملء الشاشة</button><button type="button" onclick="window.aiSlideSpeak()">🔊 تشغيل الصوت</button><button type="button" onclick="window.aiSlideStop()">■ إيقاف الصوت</button></div></div></div><div class="ai-classroom-bottom"><div class="ai-classroom-nav"><button type="button" onclick="window.aiSlidePrev()">❮</button><b>الشريحة <span id="aiSlideCounter">1 / '+slides.length+'</span></b><button type="button" onclick="window.aiSlideNext()">❯</button></div><div class="ai-classroom-playback"><button type="button" onclick="window.aiSlideSpeak()">▶ تشغيل الشرح المسجل</button><button type="button" onclick="window.aiSlideStop()">Ⅱ إيقاف مؤقت</button><button type="button" onclick="window.aiSlidePrev()">↶ السابقة</button><button type="button" onclick="window.aiSlideNext()">التالية ↷</button></div><div class="ai-classroom-volume">🔊 <span>تعليق صوتي رجالي مسجل</span></div></div>'+renderNarrationPlayers(video)+'</section>';
+    return '<section class="ai-classroom" aria-label="قاعة المحاضرة"><header class="ai-classroom-top"><div class="ai-classroom-brand"><b>أكاديمية الحكيم</b><small>لعلوم البصريات</small></div><h2>'+safe(lesson.title_ar||lesson.title_en||'المحاضرة')+'</h2><span class="ai-classroom-tag">قاعة المحاضرات</span></header><div class="ai-classroom-main"><div class="ai-classroom-screen"><div class="ai-classroom-slide"><div class="ai-slide-heading"><small>HAKIM OPTICS ACADEMY</small><h3>'+safe(lesson.title_en||lesson.title_ar||'')+'</h3></div><div class="ai-slide-body"><p class="ai-slide-en">'+safe(first.en)+'</p><p class="ai-slide-ar">'+safe(first.ar)+'</p></div><footer>أكاديمية الحكيم لعلوم البصريات</footer></div><div class="ai-classroom-media-controls"><button type="button" onclick="window.aiSlideToggleFullscreen()" title="ملء الشاشة">⛶ ملء الشاشة</button><button type="button" onclick="window.aiSlideSpeak()">🔊 تشغيل الشرح الصوتي</button><button type="button" onclick="window.aiSlideStop()">■ إيقاف الصوت</button></div></div></div><div class="ai-classroom-bottom"><div class="ai-classroom-nav"><button type="button" onclick="window.aiSlidePrev()">❮</button><b>الشريحة <span id="aiSlideCounter">1 / '+slides.length+'</span></b><button type="button" onclick="window.aiSlideNext()">❯</button></div><div class="ai-classroom-playback"><button type="button" onclick="window.aiSlideSpeak()">▶ تشغيل الشرح الصوتي</button><button type="button" onclick="window.aiSlideStop()">■ إيقاف الصوت</button><button type="button" onclick="window.aiSlidePrev()">↶ السابقة</button><button type="button" onclick="window.aiSlideNext()">التالية ↷</button></div><div class="ai-classroom-volume">🔊 <span>صوت الجهاز — تشغيل مباشر مجاني</span></div></div>'+renderNarrationPlayers(video)+'</section>';
   }
   async function renderAiLectureHall(deptCode,lessonId){
     selectedDepartment=deptCode||selectedDepartment;
@@ -161,7 +161,19 @@
   }
   window.aiSlideNext=()=>{if(!activeSlides.length)return;activeSlideIndex=Math.min(activeSlideIndex+1,activeSlides.length-1);window.aiSlideStop?.();updateSlide()};
   window.aiSlidePrev=()=>{if(!activeSlides.length)return;activeSlideIndex=Math.max(0,activeSlideIndex-1);window.aiSlideStop?.();updateSlide()};
-  window.aiSlideStop=()=>window.aiSlideStop?.();
+  window.aiSlideStop=()=>{try{window.speechSynthesis?.cancel()}catch(_){};document.querySelectorAll('.ai-generated-audio audio').forEach(p=>{p.pause();p.currentTime=0})};
+  function deviceVoice(lang){const voices=window.speechSynthesis?.getVoices?.()||[];const prefix=lang==='ar'?'ar':'en';return voices.find(v=>String(v.lang||'').toLowerCase().startsWith(prefix)&&(/female|woman|sara|zira|hoda|maged|salma/i.test(v.name||'')))||voices.find(v=>String(v.lang||'').toLowerCase().startsWith(prefix))||null;}
+  window.aiSlideSpeak=()=>{
+    if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)){alert('متصفحك لا يدعم القراءة الصوتية. جرّب Chrome أو حدّث المتصفح.');return}
+    window.aiSlideStop();
+    const sequence=[];
+    activeSlides.forEach((slide,index)=>{if(slide.en)sequence.push({text:(index===0?'Lecture: ':'')+slide.en,lang:'en-US'});if(slide.ar)sequence.push({text:slide.ar,lang:'ar'});});
+    if(!sequence.length){alert('لا يوجد نص متاح للقراءة في هذه المحاضرة.');return}
+    let cursor=0;
+    const speakNext=()=>{if(cursor>=sequence.length)return;const item=sequence[cursor++];const utterance=new SpeechSynthesisUtterance(item.text);utterance.lang=item.lang;utterance.rate=item.lang==='ar'?0.88:0.92;utterance.pitch=1;const voice=deviceVoice(item.lang==='ar'?'ar':'en');if(voice)utterance.voice=voice;utterance.onend=()=>{if(cursor<sequence.length)speakNext();else if(activeSlideIndex<activeSlides.length-1){activeSlideIndex++;updateSlide();}};utterance.onerror=()=>{};window.speechSynthesis.speak(utterance);};
+    window.speechSynthesis.onvoiceschanged=()=>{};
+    speakNext();
+  };
   window.aiSlideToggleFullscreen=()=>{const el=document.querySelector('.ai-classroom');if(!el)return;if(document.fullscreenElement)document.exitFullscreen?.();else el.requestFullscreen?.()};
   window.aiSlideSpeak=()=>{const players=[...document.querySelectorAll('.ai-generated-audio audio')];if(!players.length){alert('لم تتم إضافة ملفات الشرح الصوتي المسجل لهذه المحاضرة بعد.');return}players.forEach(p=>{p.pause();p.currentTime=0});players[0].play().catch(()=>{});};
 
