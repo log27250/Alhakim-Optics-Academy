@@ -168,18 +168,19 @@
     const c=stage.querySelector('#aiSlideCounter');if(c)c.textContent=(activeSlideIndex+1)+' / '+activeSlides.length;
     const title=stage.querySelector('.ai-slide-heading h3');if(title&&slide.title)title.textContent=slide.title;
   }
-  window.aiSlideNext=()=>{if(!activeSlides.length)return;activeSlideIndex=Math.min(activeSlideIndex+1,activeSlides.length-1);window.aiSlideStop?.();updateSlide()};
-  window.aiSlidePrev=()=>{if(!activeSlides.length)return;activeSlideIndex=Math.max(0,activeSlideIndex-1);window.aiSlideStop?.();updateSlide()};
-  window.aiSlideStop=()=>{try{window.speechSynthesis?.cancel()}catch(_){};document.querySelectorAll('.ai-generated-audio audio').forEach(p=>{p.pause();p.currentTime=0})};
+  function stopSpeech(){try{if(window.speechSynthesis)window.speechSynthesis.cancel()}catch(_){};document.querySelectorAll('.ai-generated-audio audio').forEach(p=>{try{p.pause();p.currentTime=0}catch(_){}})}
+  window.aiSlideNext=()=>{if(!activeSlides.length)return;activeSlideIndex=Math.min(activeSlideIndex+1,activeSlides.length-1);stopSpeech();updateSlide()};
+  window.aiSlidePrev=()=>{if(!activeSlides.length)return;activeSlideIndex=Math.max(0,activeSlideIndex-1);stopSpeech();updateSlide()};
+  window.aiSlideStop=stopSpeech;
   function deviceVoice(lang){const voices=window.speechSynthesis?.getVoices?.()||[];const prefix=lang==='ar'?'ar':'en';return voices.find(v=>String(v.lang||'').toLowerCase().startsWith(prefix)&&(/female|woman|sara|zira|hoda|maged|salma/i.test(v.name||'')))||voices.find(v=>String(v.lang||'').toLowerCase().startsWith(prefix))||null;}
   window.aiSlideSpeak=()=>{
     if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)){alert('متصفحك لا يدعم القراءة الصوتية. جرّب Chrome أو حدّث المتصفح.');return}
-    window.aiSlideStop();
+    stopSpeech();
     const sequence=[];
     activeSlides.forEach((slide,index)=>{if(slide.en)sequence.push({text:(index===0?'Lecture: ':'')+slide.en,lang:'en-US',slideIndex:index});if(slide.ar)sequence.push({text:slide.ar,lang:'ar',slideIndex:index});});
     if(!sequence.length){alert('لا يوجد نص متاح للقراءة في هذه المحاضرة.');return}
     let cursor=0;
-    const speakNext=()=>{if(cursor>=sequence.length)return;const item=sequence[cursor++];if(activeSlideIndex!==item.slideIndex){activeSlideIndex=item.slideIndex;updateSlide()}const utterance=new SpeechSynthesisUtterance(item.text);utterance.lang=item.lang;utterance.rate=item.lang==='ar'?0.88:0.92;utterance.pitch=1;const voice=deviceVoice(item.lang==='ar'?'ar':'en');if(voice)utterance.voice=voice;utterance.onend=()=>{if(cursor<sequence.length)speakNext();};utterance.onerror=()=>{};window.speechSynthesis.speak(utterance);};
+    const speakNext=()=>{if(cursor>=sequence.length)return;const item=sequence[cursor++];if(activeSlideIndex!==item.slideIndex){activeSlideIndex=item.slideIndex;updateSlide()}const utterance=new SpeechSynthesisUtterance(item.text);utterance.lang=item.lang;utterance.rate=item.lang==='ar'?0.88:0.92;utterance.pitch=1;const voice=deviceVoice(item.lang==='ar'?'ar':'en');if(voice)utterance.voice=voice;utterance.onend=()=>{if(cursor<sequence.length)speakNext();};utterance.onerror=(event)=>{if(event&&event.error!=='canceled'&&event.error!=='interrupted')console.warn('Academy speech playback error:',event.error)};window.speechSynthesis.speak(utterance);};
     window.speechSynthesis.onvoiceschanged=()=>{};
     speakNext();
   };
