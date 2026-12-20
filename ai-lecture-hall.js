@@ -138,6 +138,8 @@
       const result=originalRenderHome.apply(this,arguments);
       const nav=document.querySelector('.home-shortcuts');
       if(nav&&!nav.querySelector('[data-ai-video-hall]'))nav.insertAdjacentHTML('beforeend','<button type="button" data-ai-video-hall onclick="showPage(\'video-lectures\')"><span class="shortcut-number">✦</span><span class="shortcut-icon">▶</span><b>قاعة المحاضرات</b></button>');
+      const deepLink=new URLSearchParams(location.search);const targetLesson=deepLink.get('lecture');
+      if(targetLesson&&!window.__hakimLectureDeepLinkOpened){window.__hakimLectureDeepLinkOpened=true;setTimeout(()=>renderAiLectureHall(deepLink.get('department')||'',targetLesson),250);}
       return result;
     };
   }
