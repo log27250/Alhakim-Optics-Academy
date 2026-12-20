@@ -1,5 +1,5 @@
 /* HAKIM OPTICS ACADEMY — lightweight offline-first application shell */
-const CACHE_NAME='alhakim-academy-v119-full-slide-content-2026-12-20';
+const CACHE_NAME='alhakim-academy-v117-compact-teaching-slides-2026-12-20';
 const MEDIA_CACHE='alhakim-academy-media-v1';
 const COMPLETE_KEY='./__offline_install_complete__';
 // These three files are the minimum needed to display and operate the portal offline.
@@ -8,7 +8,7 @@ const CORE_REQUIRED=[
  './styles.css?v=academy-support-settings-20261217-01',
  './app.js?v=academy-support-settings-20261217-01',
  './ai-lecture-hall.css?v=full-slide-content-03',
- './ai-lecture-hall.js?v=full-slide-content-03'
+ './ai-lecture-hall.js?v=compact-teaching-slides-20261220-01'
 ];
 // Optional assets must never prevent the application shell from being installed.
 const CORE_OPTIONAL=[
