@@ -40,19 +40,55 @@
     }).join('')||'<div class="ai-hall-empty">لا توجد محاضرات منشورة في هذا القسم حالياً.</div>'+'</div>';
   }
   function lessonSlideText(lesson,video){
-    const clean=value=>{const box=document.createElement('div');box.innerHTML=String(value||'');return (box.innerText||box.textContent||'').replace(/\s+/g,' ').trim()};
+    const clean=value=>{const box=document.createElement('div');box.innerHTML=String(value||'');return (box.innerText||box.textContent||'').replace(/\\s+/g,' ').trim()};
+    const slides=[];
     if(video&&(video.narration_script_en||video.narration_script_ar)){
-      const sceneParts=(value,pattern,header)=>String(value||'').split(pattern).map(x=>x.trim()).filter(Boolean).map(block=>{const lines=block.split(/\n/);const title=(lines.shift()||'').replace(header,'').trim();return {title,text:lines.join('\n').trim()};});
-      const en=sceneParts(video.narration_script_en,/\n\s*(?=SCENE\s+\d+\s*[—-])/i,/^SCENE\s+\d+\s*[—-]\s*/i);
-      const ar=sceneParts(video.narration_script_ar,/\n\s*(?=المشهد\s+\d+\s*[—-])/i,/^المشهد\s+\d+\s*[—-]\s*/i);
+      const sceneParts=(value,pattern,header)=>String(value||'').split(pattern).map(x=>x.trim()).filter(Boolean).map(block=>{const lines=block.split(/\\n/);const title=(lines.shift()||'').replace(header,'').trim();return {title,text:lines.join(' ').trim()};});
+      const en=sceneParts(video.narration_script_en,/\\n\\s*(?=SCENE\\s+\\d+\\s*[—-])/i,/^SCENE\\s+\\d+\\s*[—-]\\s*/i);
+      const ar=sceneParts(video.narration_script_ar,/\\n\\s*(?=المشهد\\s+\\d+\\s*[—-])/i,/^المشهد\\s+\\d+\\s*[—-]\\s*/i);
       const count=Math.max(en.length,ar.length);
-      if(count){const output=[];const chunks=value=>{const t=String(value||'').replace(/\s+/g,' ').trim();if(!t)return [''];const sentences=t.split(/(?<=[.!?؟])\s+/).filter(Boolean),out=[];let part='';sentences.forEach(x=>{if(part&&(part.length+x.length>240||part.split(/\s+/).length+x.split(/\s+/).length>38)){out.push(part);part=''}part+=(part?' ':'')+x});if(part)out.push(part);return out};for(let i=0;i<count;i++){const es=chunks(en[i]?.text||''),as=chunks(ar[i]?.text||''),n=Math.max(es.length,as.length,1);for(let k=0;k<n;k++)output.push({title:(n>1?(en[i]?.title||ar[i]?.title||'')+' · '+(k+1):(en[i]?.title||ar[i]?.title||'')),en:es[k]||'',ar:as[k]||'',visual:video.slide_data?.[i]?.visual||''})}return output}
+      const chunks=value=>{
+        const t=String(value||'').replace(/\\s+/g,' ').trim();
+        if(!t)return [''];
+        const sentences=t.split(/(?<=[.!?؟])\\s+/).filter(Boolean),parts=[];
+        let part='';
+        sentences.forEach(sentence=>{
+          const words=sentence.split(/\\s+/).length;
+          if(part&&(part.length+sentence.length>240||part.split(/\\s+/).length+words>38)){parts.push(part);part='';}
+          part+=(part?' ':'')+sentence;
+        });
+        if(part)parts.push(part);
+        return parts.length?parts:[t];
+      };
+      for(let i=0;i<count;i++){
+        const enParts=chunks(en[i]?.text||''),arParts=chunks(ar[i]?.text||'');
+        const partCount=Math.max(enParts.length,arParts.length,1);
+        for(let k=0;k<partCount;k++){
+          slides.push({
+            title:(partCount>1?(en[i]?.title||ar[i]?.title||'')+' · '+(k+1):(en[i]?.title||ar[i]?.title||'')),
+            en:enParts[k]||'',ar:arParts[k]||'',
+            visual:video.slide_data?.[i]?.visual||''
+          });
+        }
+      }
+      if(slides.length)return slides;
     }
-    const split=value=>{const box=document.createElement('div');box.innerHTML=String(value||'');const blocks=[...box.querySelectorAll('h2,h3,h4,p,li')].map(x=>clean(x.innerHTML)).filter(x=>x.length>20);const raw=blocks.length?blocks:[clean(value)];return raw.flatMap(x=>x.length>520?x.match(/.{1,480}(?:\s|$)/g)||[x]:[x]).filter(Boolean)};
-    const en=split(lesson.content_en||''),ar=split(lesson.content_ar||''),slides=[];
-    for(let i=0;i<Math.max(en.length,ar.length,1);i++){const e=en[i]||'',a=ar[i]||'';if(e||a)slides.push({en:e,ar:a})}
+    const split=value=>{
+      const box=document.createElement('div');box.innerHTML=String(value||'');
+      const blocks=[...box.querySelectorAll('h2,h3,h4,p,li')].map(x=>clean(x.innerHTML)).filter(x=>x.length>20);
+      const raw=blocks.length?blocks:[clean(value)];
+      return raw.flatMap(x=>x.length>520?x.match(/.{1,480}(?:\\s|$)/g)||[x]:[x]).filter(Boolean);
+    };
+    const en=split(lesson.content_en||''),ar=split(lesson.content_ar||'');
+    for(let i=0;i<Math.max(en.length,ar.length,1);i++){
+      const english=en[i]||'',arabic=ar[i]||'';
+      if(english||arabic)slides.push({en:english,ar:arabic});
+    }
     const visuals=Array.isArray(video?.slide_data)?video.slide_data:[];
-    slides.forEach((slide,i)=>{if(!slide.visual&&visuals[i]?.visual)slide.visual=visuals[i].visual;if(!slide.title&&visuals[i]?.title)slide.title=visuals[i].title;});
+    slides.forEach((slide,i)=>{
+      if(!slide.visual&&visuals[i]?.visual)slide.visual=visuals[i].visual;
+      if(!slide.title&&visuals[i]?.title)slide.title=visuals[i].title;
+    });
     return slides.length?slides:[{title:clean(lesson.title_en),en:clean(lesson.title_en),ar:clean(lesson.title_ar)}];
   }
   function renderConceptMap(slide){const labels=[...(String(slide.en||'').split(/(?<=[.!?])\s+/)),...(String(slide.ar||'').split(/(?<=[.!?؟])\s+/))].map(x=>x.trim()).filter(Boolean).slice(0,3);const nodes=labels.length?labels:['Core concept','Structure','Function'];return '<div class="ai-concept-map"><div class="ai-concept-core">'+safe(slide.title||'KEY CONCEPT')+'</div><div class="ai-concept-branches">'+nodes.map((x,i)=>'<div class="ai-concept-node"><i>'+(i+1)+'</i><span>'+safe(x.length>72?x.slice(0,69)+'…':x)+'</span></div>').join('')+'</div></div>'}
