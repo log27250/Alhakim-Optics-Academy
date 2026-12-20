@@ -1,16 +1,18 @@
 /* HAKIM OPTICS ACADEMY — lightweight offline-first application shell */
-const CACHE_NAME='alhakim-academy-v105-support-settings-2026-12-17';
+const CACHE_NAME='alhakim-academy-v106-ai-lecture-hall-2026-12-20';
 const MEDIA_CACHE='alhakim-academy-media-v1';
 const COMPLETE_KEY='./__offline_install_complete__';
 // These three files are the minimum needed to display and operate the portal offline.
 const CORE_REQUIRED=[
  './index.html',
  './styles.css?v=academy-support-settings-20261217-01',
- './app.js?v=academy-support-settings-20261217-01'
+ './app.js?v=academy-support-settings-20261217-01',
+ './ai-lecture-hall.css?v=ai-lecture-hall-01',
+ './ai-lecture-hall.js?v=ai-lecture-hall-01'
 ];
 // Optional assets must never prevent the application shell from being installed.
 const CORE_OPTIONAL=[
- './','./styles.css','./app.js','./clinical-skills.js','./clinical-cases-runtime.js',
+ './','./styles.css','./app.js','./clinical-skills.js','./clinical-cases-runtime.js','./ai-lecture-hall.js','./ai-lecture-hall.css',
  './offline-assets.json','./manifest.webmanifest','./offline.html','./assets/academy-hero.svg',
  './icon-192.png','./icon-512.png','./alhakim-logo.png','./assets/founder-photo.jpg'
 ];
