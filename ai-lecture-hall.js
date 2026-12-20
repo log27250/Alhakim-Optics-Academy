@@ -68,7 +68,7 @@
     const depts=DB?.departments||[];
     const dept=depts.find(d=>String(d.code)===String(selectedDepartment));
     const lesson=dept&&selectedLesson?lessonsFor(dept).find(l=>String(l.id)===String(selectedLesson)):null;
-    if(lesson){
+    if(lesson){activeSlides=lessonSlideText(lesson);activeSlideIndex=0;
       pageShell('قاعة المحاضرات','دروس مرئية يقدمها المعلم الافتراضي للأكاديمية.', '<div class="ai-hall-toolbar"><button class="home-return" type="button" onclick="window.aiHallOpenDepartment(\''+safe(dept.code)+'\')">← العودة إلى محاضرات القسم</button><span class="ai-hall-chip">AI VIDEO LECTURE</span></div><section class="ai-hall-selected-lesson"><div class="ai-hall-lesson-heading"><small>'+safe(dept.name_en||dept.code)+'</small><h3>'+safe(lesson.title_en)+'</h3><p>'+safe(lesson.title_ar||'')+'</p></div>'+renderPlayer(lesson)+'<div class="ai-hall-note">يعرض هذا القسم نسخة الفيديو بصورة مستقلة عن نص المحاضرة الأصلي، ولا يغيّر محتوى المنهج أو الاختبارات.</div></section>');
       return;
     }
@@ -127,7 +127,7 @@
   const originalShowPage=window.showPage;
   if(typeof originalShowPage==='function'){
     window.showPage=function(page){
-      if(page==='video-lectures'){selectedDepartment='';selectedLesson='';return renderAiLectureHall()}
+      if(page==='video-lectures'){const params=new URLSearchParams(location.search);const lessonId=params.get('lecture')||'';const deptCode=params.get('department')||'';selectedDepartment=deptCode;selectedLesson=lessonId;return renderAiLectureHall(deptCode,lessonId)}
       if(page==='video-admin')return renderAiVideoAdmin();
       return originalShowPage.apply(this,arguments);
     };
@@ -167,10 +167,10 @@
     if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)){alert('متصفحك لا يدعم القراءة الصوتية. جرّب Chrome أو حدّث المتصفح.');return}
     window.aiSlideStop();
     const sequence=[];
-    activeSlides.forEach((slide,index)=>{if(slide.en)sequence.push({text:(index===0?'Lecture: ':'')+slide.en,lang:'en-US'});if(slide.ar)sequence.push({text:slide.ar,lang:'ar'});});
+    activeSlides.forEach((slide,index)=>{if(slide.en)sequence.push({text:(index===0?'Lecture: ':'')+slide.en,lang:'en-US',slideIndex:index});if(slide.ar)sequence.push({text:slide.ar,lang:'ar',slideIndex:index});});
     if(!sequence.length){alert('لا يوجد نص متاح للقراءة في هذه المحاضرة.');return}
     let cursor=0;
-    const speakNext=()=>{if(cursor>=sequence.length)return;const item=sequence[cursor++];const utterance=new SpeechSynthesisUtterance(item.text);utterance.lang=item.lang;utterance.rate=item.lang==='ar'?0.88:0.92;utterance.pitch=1;const voice=deviceVoice(item.lang==='ar'?'ar':'en');if(voice)utterance.voice=voice;utterance.onend=()=>{if(cursor<sequence.length)speakNext();else if(activeSlideIndex<activeSlides.length-1){activeSlideIndex++;updateSlide();}};utterance.onerror=()=>{};window.speechSynthesis.speak(utterance);};
+    const speakNext=()=>{if(cursor>=sequence.length)return;const item=sequence[cursor++];if(activeSlideIndex!==item.slideIndex){activeSlideIndex=item.slideIndex;updateSlide()}const utterance=new SpeechSynthesisUtterance(item.text);utterance.lang=item.lang;utterance.rate=item.lang==='ar'?0.88:0.92;utterance.pitch=1;const voice=deviceVoice(item.lang==='ar'?'ar':'en');if(voice)utterance.voice=voice;utterance.onend=()=>{if(cursor<sequence.length)speakNext();};utterance.onerror=()=>{};window.speechSynthesis.speak(utterance);};
     window.speechSynthesis.onvoiceschanged=()=>{};
     speakNext();
   };
