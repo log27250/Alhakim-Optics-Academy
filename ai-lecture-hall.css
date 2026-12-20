@@ -173,5 +173,5 @@
  .ai-slide-points{grid-template-columns:1fr;align-content:start}
  .ai-slide-language{padding:8px 9px}
  .ai-slide-language li{font-size:10px;line-height:1.5;margin-bottom:5px}
- .ai-slide-visual{min-height:110px;position:sticky;top:8px}
+ .ai-slide-visual{min-height:110px;position:static}
 }
