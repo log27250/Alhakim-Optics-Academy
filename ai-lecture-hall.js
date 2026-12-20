@@ -39,12 +39,22 @@
       return '<button class="ai-hall-lesson" type="button" onclick="window.aiHallOpenLesson(\''+safe(l.id)+'\')"><span class="ai-hall-lesson-number">'+(i+1)+'</span><span class="ai-hall-lesson-copy"><b>'+safe(l.title_en)+'</b><small>'+safe(l.title_ar||'')+'</small></span><span class="ai-hall-state '+(v?.video_url?'is-ready':'is-pending')+'">'+(v?.video_url?'مشاهدة الدرس':'قيد الإعداد')+'</span></button>';
     }).join('')||'<div class="ai-hall-empty">لا توجد محاضرات منشورة في هذا القسم حالياً.</div>'+'</div>';
   }
+  function lessonSlideText(lesson){
+    const clean=value=>{const box=document.createElement('div');box.innerHTML=String(value||'');return (box.innerText||box.textContent||'').replace(/\\s+/g,' ').trim()};
+    const split=value=>String(value||'').split(/(?:\\r?\\n){2,}/).map(clean).filter(x=>x.length>20);
+    const en=split(lesson.content_en||''),ar=split(lesson.content_ar||''),slides=[];
+    for(let i=0;i<Math.max(en.length,ar.length,1);i++){const e=en[i]||'',a=ar[i]||'';if(e||a)slides.push({en:e,ar:a})}
+    return slides.length?slides:[{en:clean(lesson.title_en),ar:clean(lesson.title_ar)}];
+  }
   function renderPlayer(lesson){
     const video=videoFor(lesson.id);
-    if(!video?.video_url)return '<div class="ai-hall-pending"><span>🎬</span><h3>الفيديو التعليمي قيد الإعداد</h3><p>المحاضرة الأصلية محفوظة كما هي. سيظهر هنا درس السلايدات والصوت والمعلم الافتراضي بعد إنتاجه واعتماده.</p></div>';
-    const url=/^https?:\/\//i.test(video.video_url)?video.video_url:'';
-    if(!url)return '<div class="notice">رابط الفيديو غير صالح.</div>';
-    return '<div class="ai-hall-player-wrap"><video class="ai-hall-player" controls playsinline preload="metadata" poster="'+safe(video.poster_url||'')+'" src="'+safe(url)+'"></video><div class="ai-hall-video-meta"><span>🎓 المعلم: د. لقمان بابكر</span><span>'+safe(video.language==='en'?'English':video.language==='ar'?'العربية':'English + Arabic explanation')+'</span></div></div>';
+    if(video?.video_url){
+      const url=/^https?:\\/\\//i.test(video.video_url)?video.video_url:'';
+      if(!url)return '<div class="notice">رابط الفيديو غير صالح.</div>';
+      return '<div class="ai-hall-player-wrap"><video class="ai-hall-player" controls playsinline preload="metadata" src="'+safe(url)+'"></video><div class="ai-hall-video-meta"><span>🎓 المعلم: د. لقمان بابكر</span></div></div>';
+    }
+    const slides=lessonSlideText(lesson),first=slides[0]||{};
+    return '<div class="ai-slide-player"><div class="ai-slide-stage"><div class="ai-slide-teacher"><img src="./assets/founder-photo.jpg" alt="د. لقمان بابكر"><b>د. لقمان بابكر</b><small>المعلم</small></div><div class="ai-slide-content"><small>HAKIM OPTICS ACADEMY</small><h3>'+safe(lesson.title_en||'')+'</h3><p class="ai-slide-en">'+safe(first.en)+'</p><p class="ai-slide-ar">'+safe(first.ar)+'</p></div></div><div class="ai-slide-controls"><button type="button" onclick="window.aiSlidePrev()">السابق</button><span id="aiSlideCounter">1 / '+slides.length+'</span><button type="button" onclick="window.aiSlideNext()">التالي</button><button type="button" class="ai-slide-speak" onclick="window.aiSlideSpeak()">🔊 استمع للشرح</button><button type="button" onclick="window.aiSlideStop()">إيقاف الصوت</button></div><p class="ai-slide-free-note">قراءة صوتية مجانية من أصوات الجهاز، دون اشتراك أو إنتاج فيديو مدفوع. توفر الأصوات يعتمد على الهاتف والمتصفح.</p></div>';
   }
   async function renderAiLectureHall(deptCode,lessonId){
     selectedDepartment=deptCode||selectedDepartment;
@@ -54,14 +64,14 @@
     const dept=depts.find(d=>String(d.code)===String(selectedDepartment));
     const lesson=dept&&selectedLesson?lessonsFor(dept).find(l=>String(l.id)===String(selectedLesson)):null;
     if(lesson){
-      pageShell('قاعة المحاضرات المرئية','دروس مرئية يقدمها المعلم الافتراضي للأكاديمية.', '<div class="ai-hall-toolbar"><button class="home-return" type="button" onclick="window.aiHallOpenDepartment(\''+safe(dept.code)+'\')">← العودة إلى محاضرات القسم</button><span class="ai-hall-chip">AI VIDEO LECTURE</span></div><section class="ai-hall-selected-lesson"><div class="ai-hall-lesson-heading"><small>'+safe(dept.name_en||dept.code)+'</small><h3>'+safe(lesson.title_en)+'</h3><p>'+safe(lesson.title_ar||'')+'</p></div>'+renderPlayer(lesson)+'<div class="ai-hall-note">يعرض هذا القسم نسخة الفيديو بصورة مستقلة عن نص المحاضرة الأصلي، ولا يغيّر محتوى المنهج أو الاختبارات.</div></section>');
+      pageShell('قاعة المحاضرات','دروس مرئية يقدمها المعلم الافتراضي للأكاديمية.', '<div class="ai-hall-toolbar"><button class="home-return" type="button" onclick="window.aiHallOpenDepartment(\''+safe(dept.code)+'\')">← العودة إلى محاضرات القسم</button><span class="ai-hall-chip">AI VIDEO LECTURE</span></div><section class="ai-hall-selected-lesson"><div class="ai-hall-lesson-heading"><small>'+safe(dept.name_en||dept.code)+'</small><h3>'+safe(lesson.title_en)+'</h3><p>'+safe(lesson.title_ar||'')+'</p></div>'+renderPlayer(lesson)+'<div class="ai-hall-note">يعرض هذا القسم نسخة الفيديو بصورة مستقلة عن نص المحاضرة الأصلي، ولا يغيّر محتوى المنهج أو الاختبارات.</div></section>');
       return;
     }
     if(dept){
-      pageShell('قاعة المحاضرات المرئية',safe(dept.name_en||dept.code)+' — اختر المحاضرة التي تريد مشاهدتها.', '<div class="ai-hall-toolbar"><button class="home-return" type="button" onclick="window.aiHallOpenDepartment(\'\')">← جميع الأقسام</button><span class="ai-hall-chip">'+safe(dept.code)+'</span></div>'+renderLessonList(dept));
+      pageShell('قاعة المحاضرات',safe(dept.name_en||dept.code)+' — اختر المحاضرة التي تريد مشاهدتها.', '<div class="ai-hall-toolbar"><button class="home-return" type="button" onclick="window.aiHallOpenDepartment(\'\')">← جميع الأقسام</button><span class="ai-hall-chip">'+safe(dept.code)+'</span></div>'+renderLessonList(dept));
       return;
     }
-    pageShell('قاعة المحاضرات المرئية','اختر أحد الأقسام العلمية الأربعة عشر لعرض محاضراته المرئية.', '<div class="ai-hall-intro"><span class="ai-hall-intro-icon">▶</span><div><b>نفس المنهج، بطريقة مشاهدة جديدة</b><p>اختر القسم ثم المحاضرة. ستُعرض الدروس المرئية هنا دون حذف أو استبدال المحاضرات الأصلية.</p></div></div>'+departmentCards());
+    pageShell('قاعة المحاضرات','اختر أحد الأقسام العلمية الأربعة عشر لعرض محاضراته المرئية.', '<div class="ai-hall-intro"><span class="ai-hall-intro-icon">▶</span><div><b>نفس المنهج، بطريقة مشاهدة جديدة</b><p>اختر القسم ثم المحاضرة. ستُعرض الدروس المرئية هنا دون حذف أو استبدال المحاضرات الأصلية.</p></div></div>'+departmentCards());
   }
   function adminLessonOptions(){
     return (DB?.lessons||[]).filter(l=>published(l)||isAdmin()).sort((a,b)=>String(a.department_code||'').localeCompare(String(b.department_code||''))||Number(a.display_order||0)-Number(b.display_order||0)).map(l=>'<option value="'+safe(l.id)+'">'+safe(l.department_code||'')+' · '+safe(l.title_en||l.id)+'</option>').join('');
@@ -122,7 +132,7 @@
     window.renderHome=function(){
       const result=originalRenderHome.apply(this,arguments);
       const nav=document.querySelector('.home-shortcuts');
-      if(nav&&!nav.querySelector('[data-ai-video-hall]'))nav.insertAdjacentHTML('beforeend','<button type="button" data-ai-video-hall onclick="showPage(\'video-lectures\')"><span class="shortcut-number">✦</span><span class="shortcut-icon">▶</span><b>محاضرات الذكاء الاصطناعي</b></button>');
+      if(nav&&!nav.querySelector('[data-ai-video-hall]'))nav.insertAdjacentHTML('beforeend','<button type="button" data-ai-video-hall onclick="showPage(\'video-lectures\')"><span class="shortcut-number">✦</span><span class="shortcut-icon">▶</span><b>قاعة المحاضرات</b></button>');
       return result;
     };
   }
@@ -131,12 +141,18 @@
     window.renderAdmin=async function(){
       const result=await originalRenderAdmin.apply(this,arguments);
       const grid=document.querySelector('.admin-grid');
-      if(grid&&!grid.querySelector('[data-ai-video-admin]'))grid.insertAdjacentHTML('beforeend','<button class="quick-card" data-ai-video-admin onclick="showPage(\'video-admin\')"><b>إدارة المحاضرات المرئية بالذكاء الاصطناعي</b><small>ربط الفيديوهات والصوت والسلايدات بالمحاضرات الحالية دون تعديل المنهج الأصلي.</small></button>');
+      if(grid&&!grid.querySelector('[data-ai-video-admin]'))grid.insertAdjacentHTML('beforeend','<button class="quick-card" data-ai-video-admin onclick="showPage(\'video-admin\')"><b>إدارة قاعة المحاضرات</b><small>ربط الفيديوهات والصوت والسلايدات بالمحاضرات الحالية دون تعديل المنهج الأصلي.</small></button>');
       return result;
     };
   }
+  let activeSlideIndex=0,activeSlides=[];
+  function updateSlide(){const stage=document.querySelector('.ai-slide-player');if(!stage)return;const slide=activeSlides[activeSlideIndex]||{};const en=stage.querySelector('.ai-slide-en'),ar=stage.querySelector('.ai-slide-ar');if(en)en.textContent=slide.en||'';if(ar)ar.textContent=slide.ar||'';const c=stage.querySelector('#aiSlideCounter');if(c)c.textContent=(activeSlideIndex+1)+' / '+activeSlides.length}
+  window.aiSlideNext=()=>{if(!activeSlides.length)return;activeSlideIndex=Math.min(activeSlideIndex+1,activeSlides.length-1);window.speechSynthesis?.cancel();updateSlide()};
+  window.aiSlidePrev=()=>{if(!activeSlides.length)return;activeSlideIndex=Math.max(0,activeSlideIndex-1);window.speechSynthesis?.cancel();updateSlide()};
+  window.aiSlideStop=()=>window.speechSynthesis?.cancel();
+  window.aiSlideSpeak=()=>{if(!('speechSynthesis' in window)){alert('القراءة الصوتية غير مدعومة في هذا المتصفح.');return}window.speechSynthesis.cancel();const x=activeSlides[activeSlideIndex]||{},parts=[];if(x.en){const u=new SpeechSynthesisUtterance(x.en);u.lang='en-US';parts.push(u)}if(x.ar){const u=new SpeechSynthesisUtterance(x.ar);u.lang='ar';parts.push(u)}const next=i=>{if(i<parts.length){parts[i].onend=()=>next(i+1);window.speechSynthesis.speak(parts[i])}};next(0)};
   window.aiHallOpenDepartment=code=>{selectedDepartment=code||'';selectedLesson='';renderAiLectureHall()};
-  window.aiHallOpenLesson=id=>{selectedLesson=id||'';renderAiLectureHall(selectedDepartment,selectedLesson)};
+  window.aiHallOpenLesson=id=>{selectedLesson=id||'';const d=(DB?.departments||[]).find(x=>String(x.code)===String(selectedDepartment));const l=d&&lessonsFor(d).find(x=>String(x.id)===String(selectedLesson));activeSlideIndex=0;activeSlides=l?lessonSlideText(l):[];renderAiLectureHall(selectedDepartment,selectedLesson)};
   window.renderAiLectureHall=renderAiLectureHall;
   window.renderAiVideoAdmin=renderAiVideoAdmin;
 })();
