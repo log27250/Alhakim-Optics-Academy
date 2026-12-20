@@ -175,7 +175,7 @@
     speakNext();
   };
   window.aiSlideToggleFullscreen=()=>{const el=document.querySelector('.ai-classroom');if(!el)return;if(document.fullscreenElement)document.exitFullscreen?.();else el.requestFullscreen?.()};
-  window.aiSlideSpeak=()=>{const players=[...document.querySelectorAll('.ai-generated-audio audio')];if(!players.length){alert('لم تتم إضافة ملفات الشرح الصوتي المسجل لهذه المحاضرة بعد.');return}players.forEach(p=>{p.pause();p.currentTime=0});players[0].play().catch(()=>{});};
+
 
   window.aiHallOpenDepartment=code=>{selectedDepartment=code||'';selectedLesson='';renderAiLectureHall()};
   window.aiHallOpenLesson=id=>{selectedLesson=id||'';const d=(DB?.departments||[]).find(x=>String(x.code)===String(selectedDepartment));const l=d&&lessonsFor(d).find(x=>String(x.id)===String(selectedLesson));activeSlideIndex=0;activeSlides=l?lessonSlideText(l):[];renderAiLectureHall(selectedDepartment,selectedLesson)};
