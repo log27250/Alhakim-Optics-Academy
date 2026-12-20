@@ -31,3 +31,20 @@
 .ai-video-admin-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ai-video-admin-actions span{font-size:12px;color:#557286}
 .ai-video-admin-list{display:grid;gap:8px}.ai-video-admin-list>div{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #e5ebef}.ai-video-admin-list small{color:#72818b;white-space:nowrap}
 @media(max-width:640px){.ai-hall-departments{grid-template-columns:1fr}.ai-hall-department{padding:13px}.ai-hall-intro{align-items:flex-start;padding:14px}.ai-hall-lesson{gap:8px}.ai-hall-state{font-size:10px}.ai-hall-lesson-copy b{font-size:13px}.ai-hall-lesson-copy small{font-size:10px}.ai-hall-lesson-heading h3{font-size:17px}}
+
+/* Free slide-based lecture mode */
+.ai-slide-player{overflow:hidden;border:1px solid #d9e4eb;border-radius:18px;background:#f4f7fa}
+.ai-slide-stage{display:grid;grid-template-columns:150px minmax(0,1fr);gap:22px;align-items:center;min-height:300px;padding:24px;background:linear-gradient(135deg,#f7fafc,#eaf2f7)}
+.ai-slide-teacher{display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;color:#173d58}
+.ai-slide-teacher img{width:116px;height:116px;object-fit:cover;object-position:center 18%;border-radius:50%;border:4px solid #fff;box-shadow:0 5px 18px #153b5724}
+.ai-slide-teacher b{font-size:13px}.ai-slide-teacher small{color:#718391;font-size:11px}
+.ai-slide-content{padding:22px 24px;border-radius:15px;background:#fff;box-shadow:0 5px 22px #173b570d}
+.ai-slide-content>small{color:#9a7b39;font-size:10px;font-weight:800;letter-spacing:.12em}
+.ai-slide-content h3{margin:10px 0 15px;color:#173d58;font-size:20px}
+.ai-slide-content p{line-height:1.9;font-size:15px;color:#304d61}
+.ai-slide-en{direction:ltr;text-align:left}.ai-slide-ar{direction:rtl;text-align:right}
+.ai-slide-controls{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;padding:14px;background:#fff}
+.ai-slide-controls button{padding:9px 13px;border:1px solid #d4e0e8;border-radius:9px;background:#fff;color:#1b4c68;font:inherit;font-size:12px;cursor:pointer}
+.ai-slide-controls .ai-slide-speak{background:#123c61;color:#fff;border-color:#123c61}
+.ai-slide-free-note{margin:0;padding:0 14px 14px;background:#fff;text-align:center;color:#718391;font-size:11px;line-height:1.7}
+@media(max-width:600px){.ai-slide-stage{grid-template-columns:1fr;gap:12px;padding:15px}.ai-slide-teacher img{width:88px;height:88px}.ai-slide-content{padding:16px}.ai-slide-content h3{font-size:17px}.ai-slide-content p{font-size:13px}}
