@@ -154,3 +154,24 @@
  .ai-classroom-slide{width:auto;min-height:0;aspect-ratio:16/9;margin:6px;padding:9px}
  .ai-classroom-screen{height:auto;min-height:0}
 }
+
+
+/* Prevent slide content clipping: let each teaching slide grow to fit all text */
+.ai-classroom-screen{display:block;height:auto;min-height:0;overflow:visible}
+.ai-classroom-slide{display:flex;flex:none;width:auto;height:auto;min-height:0;aspect-ratio:auto;overflow:visible;justify-content:flex-start}
+.ai-slide-body{flex:none;min-height:0;align-items:stretch}
+.ai-slide-points{align-content:start}
+.ai-slide-language{height:auto;min-height:0;overflow:visible}
+.ai-slide-language ul{padding-bottom:2px}
+.ai-slide-language li{overflow:visible;white-space:normal;overflow-wrap:anywhere}
+.ai-slide-visual{height:auto;min-height:120px}
+.ai-classroom-main{height:auto;min-height:0;overflow:visible}
+@media(max-width:640px){
+ .ai-classroom-slide{aspect-ratio:auto;min-height:0;height:auto;padding:12px}
+ .ai-classroom-screen{height:auto;overflow:visible}
+ .ai-slide-body{grid-template-columns:minmax(0,1fr) 82px;align-items:start}
+ .ai-slide-points{grid-template-columns:1fr;align-content:start}
+ .ai-slide-language{padding:8px 9px}
+ .ai-slide-language li{font-size:10px;line-height:1.5;margin-bottom:5px}
+ .ai-slide-visual{min-height:110px;position:sticky;top:8px}
+}
