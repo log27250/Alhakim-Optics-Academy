@@ -101,3 +101,7 @@
 .ai-generated-audio label{font-weight:700;font-size:14px}
 .ai-generated-audio audio{width:100%;min-height:42px}
 .ai-generated-audio p{margin:0;line-height:1.7}
+
+/* Bilingual free narration preview: presentation-only, no teacher portrait or identity panel. */
+.ai-classroom-main{grid-template-columns:minmax(0,1fr)!important}
+.ai-classroom-teacher{display:none!important}
