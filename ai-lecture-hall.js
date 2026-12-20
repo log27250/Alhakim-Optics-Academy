@@ -122,7 +122,7 @@
     window.renderHome=function(){
       const result=originalRenderHome.apply(this,arguments);
       const nav=document.querySelector('.home-shortcuts');
-      if(nav&&!nav.querySelector('[data-ai-video-hall]'))nav.insertAdjacentHTML('beforeend','<button type="button" data-ai-video-hall onclick="showPage(\\'video-lectures\\')"><span class="shortcut-number">✦</span><span class="shortcut-icon">▶</span><b>محاضرات الذكاء الاصطناعي</b></button>');
+      if(nav&&!nav.querySelector('[data-ai-video-hall]'))nav.insertAdjacentHTML('beforeend','<button type="button" data-ai-video-hall onclick="showPage(\'video-lectures\')"><span class="shortcut-number">✦</span><span class="shortcut-icon">▶</span><b>محاضرات الذكاء الاصطناعي</b></button>');
       return result;
     };
   }
@@ -131,7 +131,7 @@
     window.renderAdmin=async function(){
       const result=await originalRenderAdmin.apply(this,arguments);
       const grid=document.querySelector('.admin-grid');
-      if(grid&&!grid.querySelector('[data-ai-video-admin]'))grid.insertAdjacentHTML('beforeend','<button class="quick-card" data-ai-video-admin onclick="showPage(\\'video-admin\\')"><b>إدارة المحاضرات المرئية بالذكاء الاصطناعي</b><small>ربط الفيديوهات والصوت والسلايدات بالمحاضرات الحالية دون تعديل المنهج الأصلي.</small></button>');
+      if(grid&&!grid.querySelector('[data-ai-video-admin]'))grid.insertAdjacentHTML('beforeend','<button class="quick-card" data-ai-video-admin onclick="showPage(\'video-admin\')"><b>إدارة المحاضرات المرئية بالذكاء الاصطناعي</b><small>ربط الفيديوهات والصوت والسلايدات بالمحاضرات الحالية دون تعديل المنهج الأصلي.</small></button>');
       return result;
     };
   }
