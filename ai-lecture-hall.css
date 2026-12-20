@@ -1,0 +1,33 @@
+
+/* HAKIM OPTICS ACADEMY — AI lecture hall */
+.ai-hall-intro{display:flex;align-items:center;gap:16px;padding:18px 20px;margin:18px 0 22px;border:1px solid #d9e5ec;border-radius:16px;background:linear-gradient(120deg,#f4f9fc,#fff);color:#163b56}
+.ai-hall-intro-icon{display:grid;place-items:center;flex:0 0 56px;height:56px;border-radius:15px;background:#123c61;color:#fff;font-size:25px}
+.ai-hall-intro b{font-size:17px}.ai-hall-intro p{margin:5px 0 0;color:#687d8c;line-height:1.7;font-size:13px}
+.ai-hall-departments{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ai-hall-department{display:flex;align-items:center;gap:12px;min-width:0;padding:15px;border:1px solid #e0e8ee;border-radius:14px;background:#fff;color:#183b55;text-align:left;cursor:pointer;box-shadow:0 3px 12px #123c6109}
+.ai-hall-dept-icon{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:12px;background:#edf5f8;color:#1a6780;font-size:21px}
+.ai-hall-dept-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.ai-hall-dept-copy b{font-size:14px;line-height:1.4}.ai-hall-dept-copy small{font-size:11px;color:#718392}
+.ai-hall-arrow{color:#1b6585;font-size:19px}
+.ai-hall-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 16px}
+.ai-hall-chip{display:inline-flex;padding:7px 11px;border-radius:20px;background:#edf4f8;color:#24546d;font-size:11px;font-weight:800;letter-spacing:.06em}
+.ai-hall-lesson-list{border-top:1px solid #e2eaf0}
+.ai-hall-lesson{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:12px 8px;border:0;border-bottom:1px solid #e2eaf0;background:#fff;color:#153b57;text-align:left;cursor:pointer}
+.ai-hall-lesson-number{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:9px;background:#eef4f7;color:#22546d;font-weight:800}
+.ai-hall-lesson-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.ai-hall-lesson-copy b{font-size:14px;line-height:1.45}.ai-hall-lesson-copy small{font-size:11px;color:#778895;line-height:1.4}
+.ai-hall-state{font-size:11px;white-space:nowrap;font-weight:700}.ai-hall-state.is-ready{color:#16815c}.ai-hall-state.is-pending{color:#8b9298}
+.ai-hall-empty,.ai-hall-pending{padding:28px 18px;text-align:center;color:#6d7d89}
+.ai-hall-selected-lesson{display:grid;gap:16px}
+.ai-hall-lesson-heading{padding:4px 0}.ai-hall-lesson-heading small{color:#6f8290}.ai-hall-lesson-heading h3{margin:5px 0;color:#173e59;font-size:20px}.ai-hall-lesson-heading p{margin:0;color:#71828e}
+.ai-hall-pending{border:1px dashed #cbd9e2;border-radius:16px;background:#f8fbfc}.ai-hall-pending>span{font-size:34px}.ai-hall-pending h3{margin:8px 0;color:#183d58}.ai-hall-pending p{max-width:620px;margin:0 auto;line-height:1.8;font-size:13px}
+.ai-hall-player-wrap{overflow:hidden;border:1px solid #dbe5eb;border-radius:16px;background:#071b2b}
+.ai-hall-player{display:block;width:100%;max-height:70vh;background:#071b2b}
+.ai-hall-video-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;color:#e7f0f5;font-size:12px}
+.ai-hall-note{padding:12px 14px;border-radius:12px;background:#f3f7f9;color:#687d8b;font-size:12px;line-height:1.7}
+.ai-video-admin-form{display:grid;gap:13px;margin-bottom:18px}
+.ai-video-admin-form label{display:grid;gap:6px;color:#29485d;font-size:13px;font-weight:700}
+.ai-video-admin-form input,.ai-video-admin-form select,.ai-video-admin-form textarea{width:100%;min-width:0;padding:11px 12px;border:1px solid #cfdae2;border-radius:10px;background:#fff;color:#19394e;font:inherit}
+.ai-video-admin-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ai-video-admin-actions span{font-size:12px;color:#557286}
+.ai-video-admin-list{display:grid;gap:8px}.ai-video-admin-list>div{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #e5ebef}.ai-video-admin-list small{color:#72818b;white-space:nowrap}
+@media(max-width:640px){.ai-hall-departments{grid-template-columns:1fr}.ai-hall-department{padding:13px}.ai-hall-intro{align-items:flex-start;padding:14px}.ai-hall-lesson{gap:8px}.ai-hall-state{font-size:10px}.ai-hall-lesson-copy b{font-size:13px}.ai-hall-lesson-copy small{font-size:10px}.ai-hall-lesson-heading h3{font-size:17px}}
