@@ -141,3 +141,16 @@
  .ai-slide-visual p{font-size:8px;line-height:1.3}
  .ai-classroom-slide footer{padding-top:4px;font-size:8px}
 }
+
+
+/* Keep slide area clean: controls live only below the presentation */
+.ai-classroom-screen{display:block;min-height:0;height:auto;overflow:hidden}
+.ai-classroom-slide{display:flex;flex:none;width:auto;min-height:0;height:auto;aspect-ratio:16/9;margin:8px;padding:clamp(10px,2vw,20px);box-sizing:border-box}
+.ai-classroom-main{margin-bottom:0;padding-bottom:0}
+.ai-classroom-bottom{margin-top:0}
+.ai-classroom .ai-generated-audio{display:none!important}
+.ai-classroom-media-controls{display:none!important}
+@media(max-width:640px){
+ .ai-classroom-slide{width:auto;min-height:0;aspect-ratio:16/9;margin:6px;padding:9px}
+ .ai-classroom-screen{height:auto;min-height:0}
+}
