@@ -46,12 +46,14 @@
       const en=sceneParts(video.narration_script_en,/\n\s*(?=SCENE\s+\d+\s*[—-])/i,/^SCENE\s+\d+\s*[—-]\s*/i);
       const ar=sceneParts(video.narration_script_ar,/\n\s*(?=المشهد\s+\d+\s*[—-])/i,/^المشهد\s+\d+\s*[—-]\s*/i);
       const count=Math.max(en.length,ar.length);
-      if(count)return Array.from({length:count},(_,i)=>({title:en[i]?.title||ar[i]?.title||'',en:en[i]?.text||'',ar:ar[i]?.text||''}));
+      if(count)return Array.from({length:count},(_,i)=>({title:en[i]?.title||ar[i]?.title||'',en:en[i]?.text||'',ar:ar[i]?.text||'',visual:video.slide_data?.[i]?.visual||''}));
     }
     const split=value=>{const box=document.createElement('div');box.innerHTML=String(value||'');const blocks=[...box.querySelectorAll('h2,h3,h4,p,li')].map(x=>clean(x.innerHTML)).filter(x=>x.length>20);const raw=blocks.length?blocks:[clean(value)];return raw.flatMap(x=>x.length>520?x.match(/.{1,480}(?:\s|$)/g)||[x]:[x]).filter(Boolean)};
     const en=split(lesson.content_en||''),ar=split(lesson.content_ar||''),slides=[];
     for(let i=0;i<Math.max(en.length,ar.length,1);i++){const e=en[i]||'',a=ar[i]||'';if(e||a)slides.push({en:e,ar:a})}
-    return slides.length?slides:[{en:clean(lesson.title_en),ar:clean(lesson.title_ar)}];
+    const visuals=Array.isArray(video?.slide_data)?video.slide_data:[];
+    slides.forEach((slide,i)=>{if(!slide.visual&&visuals[i]?.visual)slide.visual=visuals[i].visual;if(!slide.title&&visuals[i]?.title)slide.title=visuals[i].title;});
+    return slides.length?slides:[{title:clean(lesson.title_en),en:clean(lesson.title_en),ar:clean(lesson.title_ar)}];
   }
   function renderNarrationPlayers(video){
     const en=video?.narration_en_url,ar=video?.narration_ar_url;
@@ -66,7 +68,10 @@
       return '<div class="ai-hall-player-wrap"><video class="ai-hall-player" controls playsinline preload="metadata" src="'+safe(url)+'"></video>'+renderNarrationPlayers(video)+'</div>';
     }
     const slides=activeSlides.length?activeSlides:lessonSlideText(lesson,video),first=slides[0]||{};
-    return '<section class="ai-classroom" aria-label="قاعة المحاضرة"><header class="ai-classroom-top"><div class="ai-classroom-brand"><b>أكاديمية الحكيم</b><small>لعلوم البصريات</small></div><h2>'+safe(lesson.title_ar||lesson.title_en||'المحاضرة')+'</h2><span class="ai-classroom-tag">قاعة المحاضرات</span></header><div class="ai-classroom-main"><div class="ai-classroom-screen"><div class="ai-classroom-slide"><div class="ai-slide-heading"><small>HAKIM OPTICS ACADEMY</small><h3>'+safe(lesson.title_en||lesson.title_ar||'')+'</h3></div><div class="ai-slide-body"><p class="ai-slide-en">'+safe(first.en)+'</p><p class="ai-slide-ar">'+safe(first.ar)+'</p></div><footer>أكاديمية الحكيم لعلوم البصريات</footer></div><div class="ai-classroom-media-controls"><button type="button" onclick="window.aiSlideToggleFullscreen()" title="ملء الشاشة">⛶ ملء الشاشة</button><button type="button" onclick="window.aiSlideSpeak()">🔊 تشغيل الشرح الصوتي</button><button type="button" onclick="window.aiSlideStop()">■ إيقاف الصوت</button></div></div></div><div class="ai-classroom-bottom"><div class="ai-classroom-nav"><button type="button" onclick="window.aiSlidePrev()">❮</button><b>الشريحة <span id="aiSlideCounter">1 / '+slides.length+'</span></b><button type="button" onclick="window.aiSlideNext()">❯</button></div><div class="ai-classroom-playback"><button type="button" onclick="window.aiSlideSpeak()">▶ تشغيل الشرح الصوتي</button><button type="button" onclick="window.aiSlideStop()">■ إيقاف الصوت</button><button type="button" onclick="window.aiSlidePrev()">↶ السابقة</button><button type="button" onclick="window.aiSlideNext()">التالية ↷</button></div><div class="ai-classroom-volume">🔊 <span>صوت الجهاز — تشغيل مباشر مجاني</span></div></div>'+renderNarrationPlayers(video)+'</section>';
+    const points=value=>{const text=String(value||'').replace(/\\s+/g,' ').trim();if(!text)return [];const parts=text.split(/(?<=[.!?؟])\\s+/).filter(Boolean);const chosen=(parts.length>1?parts:[text]).slice(0,3);return chosen.map(x=>x.length>190?x.slice(0,187).replace(/\\s+\\S*$/,'')+'…':x);};
+    const list=(value,cls)=>'<ul class="'+cls+'">'+points(value).map(x=>'<li>'+safe(x)+'</li>').join('')+'</ul>';
+    const visual=first.visual?'<div class="ai-slide-visual"><span>VISUAL GUIDE</span><div class="ai-slide-eye" aria-hidden="true">◉</div><p>'+safe(first.visual)+'</p></div>':'<div class="ai-slide-visual ai-slide-visual-minimal"><span>KEY CONCEPT</span><div class="ai-slide-eye" aria-hidden="true">◉</div><p>Scientific concept</p></div>';
+    return '<section class="ai-classroom" aria-label="قاعة المحاضرة"><header class="ai-classroom-top"><div class="ai-classroom-brand"><b>أكاديمية الحكيم</b><small>لعلوم البصريات</small></div><h2>'+safe(lesson.title_ar||lesson.title_en||'المحاضرة')+'</h2><span class="ai-classroom-tag">قاعة المحاضرات</span></header><div class="ai-classroom-main"><div class="ai-classroom-screen"><div class="ai-classroom-slide" id="aiClassroomSlide"><div class="ai-slide-heading"><small>HAKIM OPTICS ACADEMY · SLIDE <span id="aiSlideCounter">1 / '+slides.length+'</span></small><h3>'+safe(first.title||lesson.title_en||lesson.title_ar||'')+'</h3></div><div class="ai-slide-body"><div class="ai-slide-points"><section class="ai-slide-language ai-slide-language-en"><b>KEY POINTS · ENGLISH</b>'+list(first.en,'ai-slide-en')+'</section><section class="ai-slide-language ai-slide-language-ar"><b>النقاط الأساسية · العربية</b>'+list(first.ar,'ai-slide-ar')+'</section></div>'+visual+'</div><footer>أكاديمية الحكيم لعلوم البصريات</footer></div><div class="ai-classroom-media-controls"><button type="button" onclick="window.aiSlideToggleFullscreen()" title="ملء الشاشة">⛶ ملء الشاشة</button><button type="button" onclick="window.aiSlideSpeak()">🔊 تشغيل الشرح الصوتي</button><button type="button" onclick="window.aiSlideStop()">■ إيقاف الصوت</button></div></div></div><div class="ai-classroom-bottom"><div class="ai-classroom-nav"><button type="button" onclick="window.aiSlidePrev()">❮</button><b>الشريحة <span id="aiSlideCounterBottom">1 / '+slides.length+'</span></b><button type="button" onclick="window.aiSlideNext()">❯</button></div><div class="ai-classroom-playback"><button type="button" onclick="window.aiSlideSpeak()">▶ تشغيل الشرح الصوتي</button><button type="button" onclick="window.aiSlideStop()">■ إيقاف الصوت</button><button type="button" onclick="window.aiSlidePrev()">↶ السابقة</button><button type="button" onclick="window.aiSlideNext()">التالية ↷</button></div><div class="ai-classroom-volume">🔊 <span>الصوت المباشر المجاني من جهازك</span></div></div>'+renderNarrationPlayers(video)+'</section>';
   }
   async function renderAiLectureHall(deptCode,lessonId){
     selectedDepartment=deptCode||selectedDepartment;
@@ -163,10 +168,12 @@
   function updateSlide(){
     const stage=document.querySelector('.ai-classroom');if(!stage)return;
     const slide=activeSlides[activeSlideIndex]||{};
-    const en=stage.querySelector('.ai-slide-en'),ar=stage.querySelector('.ai-slide-ar');
-    if(en)en.textContent=slide.en||'';if(ar)ar.textContent=slide.ar||'';
-    const c=stage.querySelector('#aiSlideCounter');if(c)c.textContent=(activeSlideIndex+1)+' / '+activeSlides.length;
-    const title=stage.querySelector('.ai-slide-heading h3');if(title&&slide.title)title.textContent=slide.title;
+    const points=value=>{const t=String(value||'').replace(/\\s+/g,' ').trim();if(!t)return [];const p=t.split(/(?<=[.!?؟])\\s+/).filter(Boolean);return (p.length>1?p:[t]).slice(0,3).map(x=>x.length>190?x.slice(0,187).replace(/\\s+\\S*$/,'')+'…':x)};
+    const makeList=(value,cls)=>'<ul class="'+cls+'">'+points(value).map(x=>'<li>'+safe(x)+'</li>').join('')+'</ul>';
+    const body=stage.querySelector('.ai-slide-body');
+    if(body)body.innerHTML='<div class="ai-slide-points"><section class="ai-slide-language ai-slide-language-en"><b>KEY POINTS · ENGLISH</b>'+makeList(slide.en,'ai-slide-en')+'</section><section class="ai-slide-language ai-slide-language-ar"><b>النقاط الأساسية · العربية</b>'+makeList(slide.ar,'ai-slide-ar')+'</section></div>'+(slide.visual?'<div class="ai-slide-visual"><span>VISUAL GUIDE</span><div class="ai-slide-eye" aria-hidden="true">◉</div><p>'+safe(slide.visual)+'</p></div>':'<div class="ai-slide-visual ai-slide-visual-minimal"><span>KEY CONCEPT</span><div class="ai-slide-eye" aria-hidden="true">◉</div><p>Scientific concept</p></div>');
+    stage.querySelectorAll('#aiSlideCounter,#aiSlideCounterBottom').forEach(c=>c.textContent=(activeSlideIndex+1)+' / '+activeSlides.length);
+    const title=stage.querySelector('.ai-slide-heading h3');if(title)title.textContent=slide.title||'Lecture concept';
   }
   function stopSpeech(){try{if(window.speechSynthesis)window.speechSynthesis.cancel()}catch(_){};document.querySelectorAll('.ai-generated-audio audio').forEach(p=>{try{p.pause();p.currentTime=0}catch(_){}})}
   window.aiSlideNext=()=>{if(!activeSlides.length)return;activeSlideIndex=Math.min(activeSlideIndex+1,activeSlides.length-1);stopSpeech();updateSlide()};
