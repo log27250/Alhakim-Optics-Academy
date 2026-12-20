@@ -95,3 +95,9 @@
  .ai-classroom-volume{width:100%;justify-content:center}
  .ai-classroom:fullscreen .ai-classroom-main{height:auto}
 }
+
+
+.ai-generated-audio{display:grid;gap:10px;margin:16px 0;padding:14px;border:1px solid var(--border-color,#d9e1ec);border-radius:14px;background:var(--card-bg,#fff)}
+.ai-generated-audio label{font-weight:700;font-size:14px}
+.ai-generated-audio audio{width:100%;min-height:42px}
+.ai-generated-audio p{margin:0;line-height:1.7}
