@@ -136,7 +136,7 @@
     const title=document.getElementById('aiDeckTitle'),counter=document.getElementById('aiDeckCounter');
     if(title)title.textContent=slide.title||'Lecture concept';
     const list=value=>'<ul>'+String(value||'').split(/(?<=[.!?؟])\\s+/).filter(Boolean).map(x=>'<li>'+safe(x)+'</li>').join('')+'</ul>';
-    const imageUrl=/^https?:\\/\\//i.test(String(slide.image_url||''))?String(slide.image_url):'';
+    const imageUrl=(String(slide.image_url||'').startsWith('https://')||String(slide.image_url||'').startsWith('http://'))?String(slide.image_url):'';
     const visualText=slide.visual||'Key concept illustration';
     const terms=[String(slide.en||'').split(/(?<=[.!?])\\s+/)[0],String(slide.ar||'').split(/(?<=[.!?؟])\\s+/)[0],slide.title||''].map(x=>String(x||'').trim()).filter(Boolean);
     const diagram='<div class="ai-slide-diagram" aria-label="Concept flow">'+terms.slice(0,3).map((x,i)=>(i?'<i aria-hidden="true">→</i>':'')+'<span>'+safe(x.length>54?x.slice(0,51)+'…':x)+'</span>').join('')+'</div>';
