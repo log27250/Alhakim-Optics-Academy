@@ -127,6 +127,10 @@
   async function renderAiLectureHall(deptCode,lessonId){
     selectedDepartment=deptCode||selectedDepartment;
     selectedLesson=lessonId||'';
+    if(!isAdmin()){
+      pageShell('قاعة المحاضرات','قاعة المحاضرات المرئية قيد التجهيز.', '<section class="ai-hall-pending" role="status"><span aria-hidden="true">◷</span><h3>قاعة المحاضرات قريباً</h3><p>نعمل على استكمال الفيديوهات والشرائح والشرح الصوتي ومراجعتها قبل إتاحتها للطلاب.</p><p><strong>سيتم فتح القاعة للطلاب بعد اكتمال التجهيز والاعتماد.</strong></p><button class="home-return" type="button" onclick="showPage(\'home\')">العودة إلى الرئيسية</button></section>');
+      return;
+    }
     await loadVideos();
     const depts=DB?.departments||[];
     const dept=depts.find(d=>String(d.code)===String(selectedDepartment));
@@ -160,7 +164,8 @@
       document.getElementById('aiSlideData').value=JSON.stringify(row?.slide_data||[],null,2);
     };
     select.addEventListener('change',fill);
-    document.getElementById('aiVideoAdminList').innerHTML=videoRows.length?'<div class="ai-video-admin-list">'+videoRows.map(v=>{const l=(DB?.lessons||[]).find(x=>String(x.id)===String(v.lesson_id));return '<div><b>'+safe(l?.title_en||v.lesson_id)+'</b><small>'+(v.status==='published'?'منشور':'مسودة')+'</small></div>'}).join('')+'</div>':'<p class="muted">لم تتم إضافة فيديوهات بعد.</p>';
+    const adminRows=(DB?.lessons||[]).filter(l=>published(l)||isAdmin()).sort((a,b)=>String(a.department_code||'').localeCompare(String(b.department_code||''))||Number(a.display_order||0)-Number(b.display_order||0));
+    document.getElementById('aiVideoAdminList').innerHTML='<div class="ai-video-admin-list">'+adminRows.map(l=>{const v=videoRows.find(x=>String(x.lesson_id)===String(l.id));const parts=[v?.video_url?'فيديو مضاف':'الفيديو لم يكتمل',v?.narration_en_url?'صوت إنجليزي مضاف':'لا يوجد صوت إنجليزي',v?.narration_ar_url?'صوت عربي مضاف':'لا يوجد صوت عربي',v?.narration_script_en||v?.narration_script_ar?'النص العلمي مضاف':'النص العلمي غير مكتمل',Array.isArray(v?.slide_data)&&v.slide_data.length?'الشرائح: '+v.slide_data.length:'لا توجد شرائح'];return '<div class="ai-video-admin-row"><b>'+safe(l.department_code||'')+' · '+safe(l.title_en||l.id)+'</b><small class="ai-video-admin-status">'+(v?.status==='published'?'منشور للطلاب':v?'مسودة — مخفي عن الطلاب':'لم يبدأ التجهيز')+'</small><small>'+parts.map(safe).join(' · ')+'</small><small>آخر تحديث: '+(v?.updated_at?safe(new Date(v.updated_at).toLocaleString('ar')):'لا يوجد تحديث مسجل')+'</small></div>'}).join('')+'</div>';
     form.addEventListener('submit',async e=>{
       e.preventDefault();
       const msg=document.getElementById('aiVideoAdminMessage');
@@ -200,7 +205,7 @@
     window.renderHome=function(){
       const result=originalRenderHome.apply(this,arguments);
       const nav=document.querySelector('.home-shortcuts');
-      if(nav&&!nav.querySelector('[data-ai-video-hall]'))nav.insertAdjacentHTML('beforeend','<button type="button" data-ai-video-hall onclick="showPage(\'video-lectures\')"><span class="shortcut-number">✦</span><span class="shortcut-icon">▶</span><b>قاعة المحاضرات</b></button>');
+      if(isAdmin()&&nav&&!nav.querySelector('[data-ai-video-hall]'))nav.insertAdjacentHTML('beforeend','<button type="button" data-ai-video-hall onclick="showPage(\'video-lectures\')"><span class="shortcut-number">✦</span><span class="shortcut-icon">▶</span><b>معاينة قاعة المحاضرات</b></button>');
       const deepLink=new URLSearchParams(location.search);const targetLesson=deepLink.get('lecture');
       if(targetLesson&&!window.__hakimLectureDeepLinkOpened){window.__hakimLectureDeepLinkOpened=true;setTimeout(()=>renderAiLectureHall(deepLink.get('department')||'',targetLesson),250);}
       return result;
