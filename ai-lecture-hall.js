@@ -122,7 +122,7 @@
       if(!url)return '<div class="notice">رابط الفيديو غير صالح.</div>';
       return '<div class="ai-hall-player-wrap"><video class="ai-hall-player" controls playsinline preload="metadata" src="'+safe(url)+'"></video>'+renderNarrationPlayers(video)+'</div>';
     }
-    const slides=activeSlides.length?activeSlides:lessonSlideText(lesson,video),first=slides[0]||{};
+    return '<section class="ai-hall-pending" role="status" aria-live="polite"><span aria-hidden="true">◷</span><h3>هذه المحاضرة قريباً</h3><p>نعمل حالياً على تجهيز الفيديو والشرح المرئي لهذه المحاضرة. لم تُنشر بعد، وستظهر هنا تلقائياً عند اكتمال تجهيزها واعتمادها من إدارة الأكاديمية.</p><p><strong>المحاضرة غير متاحة للمشاهدة في الوقت الحالي.</strong></p><button class="home-return" type="button" onclick="window.aiHallOpenDepartment(\\''+safe(lesson.department_code||selectedDepartment)+'\\')">العودة إلى قائمة المحاضرات</button></section>';
     const points=value=>{const text=String(value||'').replace(/\s+/g,' ').trim();if(!text)return [];const parts=text.split(/(?<=[.!?؟])\s+/).filter(Boolean);return parts.length>1?parts:[text];};
     const list=(value,cls)=>'<ul class="'+cls+'">'+points(value).map(x=>'<li>'+safe(x)+'</li>').join('')+'</ul>';
     const visual=renderConceptMap(first);
