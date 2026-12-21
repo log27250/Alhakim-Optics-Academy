@@ -42,6 +42,19 @@
   function lessonSlideText(lesson,video){
     const clean=value=>{const box=document.createElement('div');box.innerHTML=String(value||'');return (box.innerText||box.textContent||'').replace(/\s+/g,' ').trim()};
     const slides=[];
+    const suppliedSlides=Array.isArray(video?.slide_data)?video.slide_data.filter(x=>x&&typeof x==='object'):[];
+    if(suppliedSlides.length){
+      suppliedSlides.forEach((item,i)=>slides.push({
+        title:clean(item.title||item.heading||('Slide '+(i+1))),
+        en:clean(item.en||item.text_en||item.content_en||''),
+        ar:clean(item.ar||item.text_ar||item.content_ar||''),
+        visual:clean(item.visual||item.caption||''),
+        image_url:item.image_url||item.image||'',
+        image_alt:item.image_alt||item.alt||item.title||'Explanatory lecture image'
+      }));
+      if(slides.some(x=>x.en||x.ar||x.image_url||x.visual))return slides;
+      slides.length=0;
+    }
     if(video&&(video.narration_script_en||video.narration_script_ar)){
       const sceneParts=(value,pattern,header)=>String(value||'').split(pattern).map(x=>x.trim()).filter(Boolean).map(block=>{
         const lines=block.split(/\r?\n/);
@@ -85,7 +98,7 @@
           slides.push({
             title:(partCount>1?(en[i]?.title||ar[i]?.title||'')+' · '+(k+1):(en[i]?.title||ar[i]?.title||'')),
             en:enParts[k]||'',ar:arParts[k]||'',
-            visual:video.slide_data?.[i]?.visual||''
+            visual:video.slide_data?.[i]?.visual||'',image_url:video.slide_data?.[i]?.image_url||video.slide_data?.[i]?.image||'',image_alt:video.slide_data?.[i]?.image_alt||video.slide_data?.[i]?.alt||''
           });
         }
       }
@@ -208,7 +221,11 @@
     };
     select.addEventListener('change',fill);
     const adminRows=(DB?.lessons||[]).filter(l=>published(l)||isAdmin()).sort((a,b)=>String(a.department_code||'').localeCompare(String(b.department_code||''))||Number(a.display_order||0)-Number(b.display_order||0));
-    document.getElementById('aiVideoAdminList').innerHTML='<div class="ai-video-admin-list">'+adminRows.map(l=>{const v=videoRows.find(x=>String(x.lesson_id)===String(l.id));const parts=[v?.video_url?'فيديو مضاف':'الفيديو لم يكتمل',v?.narration_en_url?'صوت إنجليزي مضاف':'لا يوجد صوت إنجليزي',v?.narration_ar_url?'صوت عربي مضاف':'لا يوجد صوت عربي',v?.narration_script_en||v?.narration_script_ar?'النص العلمي مضاف':'النص العلمي غير مكتمل',Array.isArray(v?.slide_data)&&v.slide_data.length?'الشرائح: '+v.slide_data.length:'لا توجد شرائح'];return '<div class="ai-video-admin-row"><b>'+safe(l.department_code||'')+' · '+safe(l.title_en||l.id)+'</b><small class="ai-video-admin-status">'+(v?.status==='published'?'منشور للطلاب':v?'مسودة — مخفي عن الطلاب':'لم يبدأ التجهيز')+'</small><small>'+parts.map(safe).join(' · ')+'</small><small>آخر تحديث: '+(v?.updated_at?safe(new Date(v.updated_at).toLocaleString('ar')):'لا يوجد تحديث مسجل')+'</small></div>'}).join('')+'</div>';
+    const readyRows=adminRows.filter(l=>{const v=videoRows.find(x=>String(x.lesson_id)===String(l.id));return v?.status==='published'&&Array.isArray(v.slide_data)&&v.slide_data.length>0&&(v.narration_script_en||v.narration_script_ar||v.narration_en_url||v.narration_ar_url)});
+    const draftRows=adminRows.filter(l=>{const v=videoRows.find(x=>String(x.lesson_id)===String(l.id));return v&&v.status!=='published'});
+    const untouchedRows=adminRows.filter(l=>!videoRows.some(x=>String(x.lesson_id)===String(l.id)));
+    const dashboard='<section class="content-card ai-video-progress"><h3>متابعة تجهيز الأقسام الأربعة عشر</h3><p>عدد المحاضرات المسجلة في قاعدة الأكاديمية: <b>'+adminRows.length+'</b> — الهدف المتوقع حسب الخطة: <b>670 محاضرة</b>.</p><div class="ai-video-progress-grid"><div><b>'+readyRows.length+'</b><small>مكتملة ومعتمدة مبدئياً</small></div><div><b>'+draftRows.length+'</b><small>مسودات قيد التجهيز</small></div><div><b>'+untouchedRows.length+'</b><small>لم يبدأ تجهيزها</small></div></div><small>لا تُعد المحاضرة جاهزة للطلاب إلا بعد مراجعة الشرائح والصوت والصور واعتماد نشرها.</small></section>';
+    document.getElementById('aiVideoAdminList').innerHTML=dashboard+'<div class="ai-video-admin-list">'+adminRows.map(l=>{const v=videoRows.find(x=>String(x.lesson_id)===String(l.id));const parts=[v?.video_url?'فيديو مضاف':'الفيديو لم يكتمل',v?.narration_en_url?'صوت إنجليزي مضاف':'لا يوجد صوت إنجليزي',v?.narration_ar_url?'صوت عربي مضاف':'لا يوجد صوت عربي',v?.narration_script_en||v?.narration_script_ar?'النص العلمي مضاف':'النص العلمي غير مكتمل',Array.isArray(v?.slide_data)&&v.slide_data.length?'الشرائح: '+v.slide_data.length:'لا توجد شرائح'];return '<div class="ai-video-admin-row"><b>'+safe(l.department_code||'')+' · '+safe(l.title_en||l.id)+'</b><small class="ai-video-admin-status">'+(v?.status==='published'?'منشور للطلاب':v?'مسودة — مخفي عن الطلاب':'لم يبدأ التجهيز')+'</small><small>'+parts.map(safe).join(' · ')+'</small><small>آخر تحديث: '+(v?.updated_at?safe(new Date(v.updated_at).toLocaleString('ar')):'لا يوجد تحديث مسجل')+'</small></div>'}).join('')+'</div>';
     form.addEventListener('submit',async e=>{
       e.preventDefault();
       const msg=document.getElementById('aiVideoAdminMessage');
